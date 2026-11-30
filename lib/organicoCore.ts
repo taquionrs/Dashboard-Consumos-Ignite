@@ -1,0 +1,258 @@
+/**
+ * Orgánico de Instagram y de las páginas de Facebook para la vista Cuentas: reglas puras (sin red) que
+ * convierten las filas que devuelve Windsor.ai en métricas por cuenta y por publicación.
+ *
+ * Los campos de Windsor vienen de windsor.ai/data-field/instagram/ y /facebook_organic/ y se confirman
+ * contra una respuesta real: si un campo no existe o está discontinuado, lib/windsorOrganic.ts lo saca
+ * del pedido y lo avisa, y acá la métrica queda en `null` (nunca se inventa un cero).
+ *
+ * Importable desde el servidor y desde el navegador.
+ */
+
+export type PlataformaOrganica = "instagram" | "facebook";
+
+export interface CuentaOrganica {
+  plataforma: PlataformaOrganica;
+  accountId: string;
+  nombre: string;
+  /** Seguidores al último dato del período. */
+  seguidores: number | null;
+  /** Seguidores nuevos en el período (Instagram: altas diarias; Facebook: diferencia entre el primer y el último día). */
+  seguidoresNuevos: number | null;
+  /** Instagram: suma del alcance diario. Facebook: suma de personas alcanzadas por día. Una persona alcanzada dos días cuenta dos veces. */
+  alcance: number | null;
+  vistas: number | null;
+  interacciones: number | null;
+  posts: number;
+}
+
+export interface PostOrganico {
+  plataforma: PlataformaOrganica;
+  accountId: string;
+  id: string;
+  /** AAAA-MM-DD */
+  fecha: string | null;
+  tipo: string;
+  texto: string;
+  url: string | null;
+  alcance: number | null;
+  vistas: number | null;
+  likes: number | null;
+  comentarios: number | null;
+  guardados: number | null;
+  compartidos: number | null;
+  interacciones: number | null;
+}
+
+type Fila = Record<string, unknown>;
+
+/** Número de una celda de Windsor; null si falta, viene vacía o no es un número (nunca NaN). */
+export function numero(v: unknown): number | null {
+  if (v === null || v === undefined || v === "") return null;
+  const n = typeof v === "number" ? v : Number(v);
+  return Number.isFinite(n) ? n : null;
+}
+
+const texto = (v: unknown): string => (typeof v === "string" ? v : v === null || v === undefined ? "" : String(v));
+const dia = (v: unknown): string | null => {
+  const m = /^(\d{4}-\d{2}-\d{2})/.exec(texto(v));
+  return m ? m[1] : null;
+};
+
+/** Suma de una columna; null si ninguna fila la trae. */
+function sumar(rows: Fila[], campo: string): number | null {
+  let total = 0;
+  let hay = false;
+  for (const r of rows) {
+    const n = numero(r[campo]);
+    if (n !== null) {
+      total += n;
+      hay = true;
+    }
+  }
+  return hay ? total : null;
+}
+
+/** Último valor por fecha (la fila de fecha más nueva que trae la columna). */
+function ultimo(rows: Fila[], campo: string): number | null {
+  let mejor: { fecha: string; n: number } | null = null;
+  for (const r of rows) {
+    const n = numero(r[campo]);
+    if (n === null) continue;
+    const fecha = dia(r.date) ?? "";
+    if (!mejor || fecha >= mejor.fecha) mejor = { fecha, n };
+  }
+  return mejor ? mejor.n : null;
+}
+
+function primero(rows: Fila[], campo: string): number | null {
+  let mejor: { fecha: string; n: number } | null = null;
+  for (const r of rows) {
+    const n = numero(r[campo]);
+    if (n === null) continue;
+    const fecha = dia(r.date) ?? "9999";
+    if (!mejor || fecha < mejor.fecha) mejor = { fecha, n };
+  }
+  return mejor ? mejor.n : null;
+}
+
+const idDe = (r: Fila, ...campos: string[]): string => {
+  for (const c of campos) {
+    const v = texto(r[c]).trim();
+    if (v) return v;
+  }
+  return "";
+};
+
+function porCuenta(rows: Fila[], ...idCampos: string[]): Map<string, Fila[]> {
+  const m = new Map<string, Fila[]>();
+  for (const r of rows) {
+    const id = idDe(r, ...idCampos);
+    if (!id) continue;
+    (m.get(id) ?? m.set(id, []).get(id)!).push(r);
+  }
+  return m;
+}
+
+const nombreDe = (rows: Fila[], ...campos: string[]): string => {
+  for (const r of rows) {
+    const n = idDe(r, ...campos);
+    if (n) return n;
+  }
+  return "";
+};
+
+// ---------------------------------------------------------------------------
+// Instagram
+// ---------------------------------------------------------------------------
+
+export interface FilasInstagram {
+  /** Datos del perfil (followers_count). */
+  perfil: Fila[];
+  /** Un registro por día: follower_count, reach. */
+  diario: Fila[];
+  /** Totales por día: views, total_interactions. */
+  totales: Fila[];
+  /** Una fila por publicación. */
+  posts: Fila[];
+}
+
+export function cuentasInstagram(f: FilasInstagram): CuentaOrganica[] {
+  const ids = new Set<string>();
+  const grupos = [f.perfil, f.diario, f.totales, f.posts].map((rows) => porCuenta(rows, "account_id", "user_id"));
+  for (const g of grupos) for (const id of g.keys()) ids.add(id);
+  const [perfil, diario, totales, posts] = grupos;
+  return [...ids].map((id) => {
+    const filas = [...(perfil.get(id) ?? []), ...(diario.get(id) ?? []), ...(totales.get(id) ?? []), ...(posts.get(id) ?? [])];
+    return {
+      plataforma: "instagram" as const,
+      accountId: id,
+      nombre: nombreDe(filas, "username", "account_name", "user_name", "name") || id,
+      seguidores: ultimo(perfil.get(id) ?? [], "followers_count"),
+      seguidoresNuevos: sumar(diario.get(id) ?? [], "follower_count"),
+      alcance: sumar(diario.get(id) ?? [], "reach"),
+      vistas: sumar(totales.get(id) ?? [], "views"),
+      interacciones: sumar(totales.get(id) ?? [], "total_interactions"),
+      posts: (posts.get(id) ?? []).length,
+    };
+  });
+}
+
+export function postsInstagram(rows: Fila[]): PostOrganico[] {
+  const out: PostOrganico[] = [];
+  for (const r of rows) {
+    const id = idDe(r, "media_id");
+    const accountId = idDe(r, "account_id", "user_id");
+    if (!id || !accountId) continue;
+    const likes = numero(r.media_like_count);
+    const comentarios = numero(r.media_comments_count);
+    const guardados = numero(r.media_saved);
+    const compartidos = numero(r.media_shares);
+    const partes = [likes, comentarios, guardados, compartidos];
+    out.push({
+      plataforma: "instagram",
+      accountId,
+      id,
+      fecha: dia(r.timestamp),
+      tipo: idDe(r, "media_type") || "—",
+      texto: texto(r.media_caption).replace(/\s+/g, " ").trim().slice(0, 140),
+      url: idDe(r, "media_permalink") || null,
+      alcance: numero(r.media_reach),
+      vistas: numero(r.media_views),
+      likes,
+      comentarios,
+      guardados,
+      compartidos,
+      interacciones: numero(r.media_engagement) ?? (partes.some((p) => p !== null) ? partes.reduce<number>((s, p) => s + (p ?? 0), 0) : null),
+    });
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------------------
+// Facebook (páginas)
+// ---------------------------------------------------------------------------
+
+export interface FilasFacebook {
+  /** Un registro por día: page_fans, page_post_engagements, page_total_media_view_unique, page_impressions. */
+  diario: Fila[];
+  /** Una fila por publicación. */
+  posts: Fila[];
+}
+
+export function cuentasFacebook(f: FilasFacebook): CuentaOrganica[] {
+  const ids = new Set<string>();
+  const grupos = [f.diario, f.posts].map((rows) => porCuenta(rows, "page_id", "account_id"));
+  for (const g of grupos) for (const id of g.keys()) ids.add(id);
+  const [diario, posts] = grupos;
+  return [...ids].map((id) => {
+    const d = diario.get(id) ?? [];
+    const primeroFans = primero(d, "page_fans");
+    const ultimoFans = ultimo(d, "page_fans");
+    return {
+      plataforma: "facebook" as const,
+      accountId: id,
+      nombre: nombreDe([...d, ...(posts.get(id) ?? [])], "page_name", "account_name") || id,
+      seguidores: ultimoFans,
+      seguidoresNuevos: primeroFans !== null && ultimoFans !== null ? ultimoFans - primeroFans : null,
+      alcance: sumar(d, "page_total_media_view_unique"),
+      vistas: sumar(d, "page_impressions"),
+      interacciones: sumar(d, "page_post_engagements"),
+      posts: (posts.get(id) ?? []).length,
+    };
+  });
+}
+
+export function postsFacebook(rows: Fila[]): PostOrganico[] {
+  const out: PostOrganico[] = [];
+  for (const r of rows) {
+    const id = idDe(r, "post_id");
+    const accountId = idDe(r, "page_id", "account_id");
+    if (!id || !accountId) continue;
+    const likes = numero(r.post_reactions_total) ?? numero(r.post_reactions_like_total);
+    const comentarios = numero(r.post_comments_total);
+    const compartidos = numero(r.post_activity_by_action_type_share);
+    out.push({
+      plataforma: "facebook",
+      accountId,
+      id,
+      fecha: dia(r.post_created_time),
+      tipo: idDe(r, "media_type", "type") || "—",
+      texto: texto(r.post_message ?? r.post_message_oneline).replace(/\s+/g, " ").trim().slice(0, 140),
+      url: idDe(r, "permalink_url", "url") || null,
+      alcance: numero(r.post_total_media_view_unique),
+      vistas: numero(r.post_impressions),
+      likes,
+      comentarios,
+      guardados: null,
+      compartidos,
+      interacciones: numero(r.post_engagements) ?? ([likes, comentarios, compartidos].some((p) => p !== null) ? (likes ?? 0) + (comentarios ?? 0) + (compartidos ?? 0) : null),
+    });
+  }
+  return out;
+}
+
+/** Publicaciones del período, las de más interacciones primero (las que no traen el dato, al final por fecha). */
+export function ordenarPosts(posts: PostOrganico[]): PostOrganico[] {
+  return [...posts].sort((a, b) => (b.interacciones ?? -1) - (a.interacciones ?? -1) || (b.fecha ?? "").localeCompare(a.fecha ?? ""));
+}

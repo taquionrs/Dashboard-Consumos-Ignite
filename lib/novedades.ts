@@ -42,6 +42,16 @@ export const AREA_LABEL: Record<NovedadArea, string> = {
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: "2026-11-30-cuentas-organico",
+    fecha: "2026-11-30",
+    tipo: "nuevo",
+    area: "finanzas",
+    titulo: "Cuentas: orgánico de Instagram y Facebook junto a la pauta",
+    detalle:
+      "En Cuentas hay una sección nueva con el orgánico del mismo período: seguidores, seguidores nuevos, alcance, vistas, interacciones y las 10 publicaciones con más interacciones de cada cuenta de Instagram y página de Facebook. Se compara con el alcance y las impresiones de la pauta. Se actualiza cada 5 minutos (Meta consolida el alcance y las vistas con hasta un día de demora). Necesita que Instagram y Facebook estén conectados en Windsor.ai.",
+    ruta: "/cuentas",
+  },
+  {
     id: "2026-11-25-cuentas-metas",
     fecha: "2026-11-25",
     tipo: "mejora",

@@ -12,6 +12,15 @@ Responde el gasto real de **Meta** (vía Windsor) ordenado por marca, ocasión y
 
 Guarda el presupuesto del año: `{ inicio: "AAAA-MM-DD", lineas: [{ id?, nombre, monto, marcas[] }] }`. Queda en Upstash Redis (`pulso:cuentas:presupuesto`) con auditoría de quién lo cambió (`pulso:cuentas:presupuesto:audit`, las últimas 100).
 
+## `GET /api/cuentas/organico?range=custom&from=…&to=…`
+
+Orgánico de Instagram y de páginas de Facebook, vía Windsor.ai (conectores `instagram` y `facebook_organic`), para el mismo período que la pauta. Devuelve `cuentas` (seguidores, seguidores nuevos, alcance, vistas, interacciones y cantidad de publicaciones) y `posts` (hasta 300, los de más interacciones primero). Va aparte de `/api/cuentas` para que una falla del orgánico no tire abajo la pauta.
+
+- **Fuente:** hay que conectar Instagram y Facebook (páginas) como fuentes en la cuenta de Windsor.ai (el plan Basic admite 3 fuentes: hoy están ocupadas por Meta Ads, Google Ads y TikTok Ads).
+- **Casi en tiempo real:** se vuelve a consultar cada 5 minutos como el resto de Pulso. Meta consolida el alcance y las vistas orgánicas con hasta un día de demora.
+- **Campos:** salen de la documentación de Windsor. Si Windsor rechaza uno (no existe o está discontinuado), `lib/windsorOrganic.ts` lo saca del pedido, reintenta y deja un aviso con lo que no se pudo leer. Cada consulta es independiente.
+- **Alcance aproximado:** suma el alcance diario, así que una persona alcanzada dos días cuenta dos veces.
+
 ## Metas del plan de medios
 
 Cada línea del presupuesto puede llevar `metas: { impresiones?, alcance?, cpm? }`. `GET` devuelve por línea lo medido en las plataformas (`plataformas`: gasto, impresiones, alcance y CPM, sin lo cargado a mano) y la pantalla lo compara con la meta. El alcance es la suma del alcance de cada campaña, así que sobrestima el alcance único. El alcance de 3 o más contactos y la frecuencia única no se calculan.
@@ -35,4 +44,4 @@ Una campaña multimarca no se reparte entre sus marcas: para eso hace falta ver 
 
 ## Pendiente (próximos pasos)
 
-TikTok / YouTube / programmatic, y las visitas a Rappi y PedidosYa como resultado.
+TikTok / YouTube / programmatic, orgánico de TikTok y YouTube, y las visitas a Rappi y PedidosYa como resultado.

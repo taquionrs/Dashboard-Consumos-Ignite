@@ -1,12 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { PageHeader } from "./PageChrome";
 import { ErrorPanel, LoadingPanel } from "./StatusUI";
 import { fetchJson } from "@/lib/clientFetch";
 import type { Session } from "@/lib/access";
 import { CATEGORIAS_GASTO, MARCAS_CONOCIDAS, SIN_CLASIFICAR, type GastoManual, type Grupo, type Linea, type LineaConEjecucion, type PresupuestoAnual, type Resumen } from "@/lib/cuentasCore";
 import type { CuentasAudit } from "@/lib/cuentas";
+import type { CuentaOrganica, PostOrganico } from "@/lib/organicoCore";
 
 /**
  * Cuentas: el gasto real de Meta ordenado como lo hace la planilla del equipo (por marca, ocasión y
@@ -160,6 +161,15 @@ export default function CuentasView({ session }: { session: Session }) {
       {data?.ejecucion && <MetasCard lineas={data.ejecucion.lineas} periodo={data.periodo} inicio={data.presupuesto?.inicio} />}
 
       {data?.presupuesto && <GastosCard data={data} onCambio={cargar} />}
+
+      {data && (
+        <OrganicoCard
+          desde={data.periodo.desde}
+          hasta={data.periodo.hasta}
+          cuentaPaga={data.cuentas?.find((c) => c.accountId === data.cuenta)?.accountName ?? ""}
+          paga={r ? { gasto: r.total.gasto, impresiones: r.total.impresiones, alcance: r.total.alcance } : null}
+        />
+      )}
 
       {r && !loading && (
         <>
@@ -692,6 +702,186 @@ function MetasCard({ lineas, periodo, inicio }: { lineas: LineaConEjecucion[]; p
         </table>
       </div>
       <div style={{ ...muted, fontSize: 11.5, marginTop: 8 }}>El alcance de 3 o más contactos y la frecuencia única no se pueden calcular sumando campañas; por ahora no se comparan.</div>
+    </section>
+  );
+}
+
+interface OrganicoRespuesta {
+  cuentas: CuentaOrganica[];
+  posts: PostOrganico[];
+  warnings: string[];
+  actualizadoEn: string;
+}
+
+const norm = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const nPct = (a: number | null, b: number | null) => (a === null || b === null || b === 0 ? "—" : fmtPct((a / b) * 100));
+const dato = (n: number | null) => (n === null ? "—" : fmtNum(n));
+
+/** Orgánico de Instagram y Facebook del mismo período, para ver pauta y orgánico juntos. Datos: /api/cuentas/organico. */
+function OrganicoCard({ desde, hasta, cuentaPaga, paga }: { desde: string; hasta: string; cuentaPaga: string; paga: { gasto: number; impresiones: number; alcance: number } | null }) {
+  const [d, setD] = useState<OrganicoRespuesta | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [elegida, setElegida] = useState<string | null>(null);
+
+  const cargar = useCallback(() => {
+    setLoading(true);
+    setError(null);
+    fetchJson<OrganicoRespuesta>(`/api/cuentas/organico?${new URLSearchParams({ range: "custom", from: desde, to: hasta })}`)
+      .then(setD)
+      .catch((e) => setError(clean(e)))
+      .finally(() => setLoading(false));
+  }, [desde, hasta]);
+  useEffect(cargar, [cargar]);
+
+  // Cuenta orgánica por defecto: la que comparte una palabra con la cuenta de pauta; si no, la de más seguidores.
+  const porDefecto = useMemo(() => {
+    if (!d?.cuentas.length) return null;
+    const palabras = norm(cuentaPaga).split(/[^a-z0-9]+/).filter((w) => w.length >= 4);
+    const par = d.cuentas.find((c) => palabras.some((w) => norm(c.nombre).includes(w)));
+    return (par ?? d.cuentas[0]).plataforma + ":" + (par ?? d.cuentas[0]).accountId;
+  }, [d, cuentaPaga]);
+  const clave = elegida ?? porDefecto;
+  const cuenta = d?.cuentas.find((c) => c.plataforma + ":" + c.accountId === clave) ?? null;
+  const posts = (d?.posts ?? []).filter((p) => cuenta && p.plataforma === cuenta.plataforma && p.accountId === cuenta.accountId).slice(0, 10);
+
+  return (
+    <section className="card">
+      <div className="card-head">
+        <div>
+          <h2>Orgánico: Instagram y Facebook</h2>
+          <div className="card-sub">
+            Lo que pasó sin pauta en el mismo período, para verlo junto a la pauta. Se actualiza cada 5 minutos; Meta consolida el alcance y las vistas con hasta un día de demora.
+            {d?.actualizadoEn ? ` Última consulta: ${fmtDateTime(d.actualizadoEn)}.` : ""}
+          </div>
+        </div>
+        <button className="btn" disabled={loading} onClick={cargar}>
+          {loading ? "Consultando…" : "Actualizar"}
+        </button>
+      </div>
+
+      {loading && !d && <LoadingPanel what="el orgánico de Instagram y Facebook" />}
+      {error && <ErrorPanel what="el orgánico de Cuentas" detail={error} onRetry={cargar} />}
+      {d?.warnings.map((w, i) => (
+        <div key={i} className="mock-note">
+          <span className="tq-arrow" style={{ color: "var(--status-warning)" }}>↘</span> <span>{w}</span>
+        </div>
+      ))}
+
+      {d && d.cuentas.length === 0 && <div style={{ ...muted, fontSize: 12.5 }}>Windsor no devolvió ninguna cuenta de Instagram ni página de Facebook para este período.</div>}
+
+      {d && cuenta && (
+        <>
+          <label style={{ fontSize: 12.5 }}>
+            Cuenta{" "}
+            <select value={clave ?? ""} onChange={(e) => setElegida(e.target.value)}>
+              {d.cuentas.map((c) => (
+                <option key={c.plataforma + c.accountId} value={c.plataforma + ":" + c.accountId}>
+                  {c.plataforma === "instagram" ? "Instagram" : "Facebook"} · {c.nombre}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 12, margin: "14px 0" }}>
+            {[
+              ["Seguidores", dato(cuenta.seguidores)],
+              ["Seguidores nuevos", dato(cuenta.seguidoresNuevos)],
+              ["Alcance (suma diaria)", dato(cuenta.alcance)],
+              ["Vistas", dato(cuenta.vistas)],
+              ["Interacciones", dato(cuenta.interacciones)],
+              ["Interacción / alcance", nPct(cuenta.interacciones, cuenta.alcance)],
+              ["Publicaciones", fmtNum(cuenta.posts)],
+            ].map(([t, v]) => (
+              <div key={t} className="stat-chip">
+                <div className="stat-label">{t}</div>
+                <div style={{ fontSize: 18, fontWeight: 700 }}>{v}</div>
+              </div>
+            ))}
+          </div>
+
+          {paga && (
+            <div className="table-scroll-x" style={{ marginBottom: 14 }}>
+              <table className="datatable">
+                <thead>
+                  <tr>
+                    <th>Pauta + orgánico</th>
+                    <th className="num">Pauta{cuentaPaga ? ` (${cuentaPaga})` : ""}</th>
+                    <th className="num">Orgánico ({cuenta.nombre})</th>
+                    <th className="num">Orgánico sobre el total</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>Alcance</td>
+                    <td className="num">{fmtNum(paga.alcance)}</td>
+                    <td className="num">{dato(cuenta.alcance)}</td>
+                    <td className="num">{cuenta.alcance === null ? "—" : nPct(cuenta.alcance, cuenta.alcance + paga.alcance)}</td>
+                  </tr>
+                  <tr>
+                    <td>Impresiones / vistas</td>
+                    <td className="num">{fmtNum(paga.impresiones)}</td>
+                    <td className="num">{dato(cuenta.vistas)}</td>
+                    <td className="num">{cuenta.vistas === null ? "—" : nPct(cuenta.vistas, cuenta.vistas + paga.impresiones)}</td>
+                  </tr>
+                </tbody>
+              </table>
+              <div style={{ ...muted, fontSize: 11.5, marginTop: 6 }}>
+                Es una comparación de orden de magnitud: el alcance de la pauta suma el de cada campaña y el orgánico el de cada día, así que una misma persona puede contarse más de una vez.
+              </div>
+            </div>
+          )}
+
+          {posts.length > 0 && (
+            <div className="table-scroll-x">
+              <table className="datatable">
+                <thead>
+                  <tr>
+                    <th>Publicación</th>
+                    <th>Fecha</th>
+                    <th>Tipo</th>
+                    <th className="num">Alcance</th>
+                    <th className="num">Vistas</th>
+                    <th className="num">Me gusta</th>
+                    <th className="num">Comentarios</th>
+                    <th className="num">Guardados</th>
+                    <th className="num">Compartidos</th>
+                    <th className="num">Interacciones</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {posts.map((p) => (
+                    <tr key={p.plataforma + p.id}>
+                      <td style={{ maxWidth: 320 }}>
+                        {p.url ? (
+                          <a href={p.url} target="_blank" rel="noopener noreferrer">
+                            {p.texto || "(sin texto)"}
+                          </a>
+                        ) : (
+                          p.texto || "(sin texto)"
+                        )}
+                      </td>
+                      <td style={{ whiteSpace: "nowrap" }}>{p.fecha ? fmtDay(p.fecha) : "—"}</td>
+                      <td style={muted}>{p.tipo}</td>
+                      <td className="num">{dato(p.alcance)}</td>
+                      <td className="num">{dato(p.vistas)}</td>
+                      <td className="num">{dato(p.likes)}</td>
+                      <td className="num">{dato(p.comentarios)}</td>
+                      <td className="num">{dato(p.guardados)}</td>
+                      <td className="num">{dato(p.compartidos)}</td>
+                      <td className="num">
+                        <b>{dato(p.interacciones)}</b>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <div style={{ ...muted, fontSize: 11.5, marginTop: 6 }}>Las 10 publicaciones del período con más interacciones.</div>
+            </div>
+          )}
+          {posts.length === 0 && <div style={{ ...muted, fontSize: 12.5 }}>Esta cuenta no tuvo publicaciones en el período.</div>}
+        </>
+      )}
     </section>
   );
 }
