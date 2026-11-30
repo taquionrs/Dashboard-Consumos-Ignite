@@ -1,5 +1,5 @@
 /**
- * Orgánico de Instagram y de las páginas de Facebook para la vista Cuentas: reglas puras (sin red) que
+ * Orgánico de Instagram, de las páginas de Facebook y de TikTok para la vista Cuentas: reglas puras (sin red) que
  * convierten las filas que devuelve Windsor.ai en métricas por cuenta y por publicación.
  *
  * Los campos de Windsor vienen de windsor.ai/data-field/instagram/ y /facebook_organic/ y se confirman
@@ -9,7 +9,7 @@
  * Importable desde el servidor y desde el navegador.
  */
 
-export type PlataformaOrganica = "instagram" | "facebook";
+export type PlataformaOrganica = "instagram" | "facebook" | "tiktok";
 
 export interface CuentaOrganica {
   plataforma: PlataformaOrganica;
@@ -184,6 +184,73 @@ export function postsInstagram(rows: Fila[]): PostOrganico[] {
       guardados,
       compartidos,
       interacciones: numero(r.media_engagement) ?? (partes.some((p) => p !== null) ? partes.reduce<number>((s, p) => s + (p ?? 0), 0) : null),
+    });
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------------------
+// TikTok
+// ---------------------------------------------------------------------------
+
+export interface FilasTiktok {
+  /** Un registro por día: followers_count (altas del día), total_followers_count, video_views, likes, comments, shares, unique_video_views. */
+  diario: Fila[];
+  /** Una fila por video. */
+  posts: Fila[];
+}
+
+/** Suma de varias columnas; null si ninguna trae dato. */
+function sumarVarias(rows: Fila[], campos: string[]): number | null {
+  const partes = campos.map((c) => sumar(rows, c));
+  return partes.some((p) => p !== null) ? partes.reduce<number>((s, p) => s + (p ?? 0), 0) : null;
+}
+
+export function cuentasTiktok(f: FilasTiktok): CuentaOrganica[] {
+  const ids = new Set<string>();
+  const grupos = [f.diario, f.posts].map((rows) => porCuenta(rows, "account_id", "username"));
+  for (const g of grupos) for (const id of g.keys()) ids.add(id);
+  const [diario, posts] = grupos;
+  return [...ids].map((id) => {
+    const d = diario.get(id) ?? [];
+    return {
+      plataforma: "tiktok" as const,
+      accountId: id,
+      nombre: nombreDe([...d, ...(posts.get(id) ?? [])], "username", "account_name", "display_name") || id,
+      seguidores: ultimo(d, "total_followers_count"),
+      seguidoresNuevos: sumar(d, "followers_count"),
+      alcance: sumar(d, "unique_video_views"),
+      vistas: sumar(d, "video_views"),
+      interacciones: sumarVarias(d, ["likes", "comments", "shares"]),
+      posts: (posts.get(id) ?? []).length,
+    };
+  });
+}
+
+export function postsTiktok(rows: Fila[]): PostOrganico[] {
+  const out: PostOrganico[] = [];
+  for (const r of rows) {
+    const id = idDe(r, "video_id");
+    const accountId = idDe(r, "account_id", "username");
+    if (!id || !accountId) continue;
+    const likes = numero(r.video_likes);
+    const comentarios = numero(r.video_comments);
+    const compartidos = numero(r.video_shares);
+    out.push({
+      plataforma: "tiktok",
+      accountId,
+      id,
+      fecha: dia(r.video_create_datetime),
+      tipo: "Video",
+      texto: texto(r.video_caption).replace(/\s+/g, " ").trim().slice(0, 140),
+      url: idDe(r, "video_share_url") || null,
+      alcance: numero(r.video_reach),
+      vistas: numero(r.video_views_count),
+      likes,
+      comentarios,
+      guardados: null,
+      compartidos,
+      interacciones: [likes, comentarios, compartidos].some((p) => p !== null) ? (likes ?? 0) + (comentarios ?? 0) + (compartidos ?? 0) : null,
     });
   }
   return out;

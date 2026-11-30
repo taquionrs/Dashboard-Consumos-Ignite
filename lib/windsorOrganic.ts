@@ -3,39 +3,56 @@ import type { ResolvedDateRange } from "./windsor";
 import {
   cuentasFacebook,
   cuentasInstagram,
+  cuentasTiktok,
   ordenarPosts,
   postsFacebook,
   postsInstagram,
+  postsTiktok,
   type CuentaOrganica,
+  type PlataformaOrganica,
   type PostOrganico,
 } from "./organicoCore";
 
 /**
- * Orgánico de Instagram y de páginas de Facebook vía Windsor.ai (connectors `instagram` y `facebook_organic`).
- * Las reglas para armar las métricas están en lib/organicoCore.ts.
+ * Orgánico de Instagram, páginas de Facebook y TikTok vía Windsor.ai (connectors `instagram`, `facebook_organic` y
+ * `tiktok_organic`). Las reglas para armar las métricas están en lib/organicoCore.ts.
  *
- * Los nombres de campo salen de windsor.ai/data-field/instagram/ y /facebook_organic/. Windsor rechaza con un 400
- * el pedido entero si un solo campo no existe o está discontinuado, así que `pedir` saca ese campo, reintenta y
- * deja un aviso con lo que no se pudo leer. Cada consulta es independiente: si una falla, las otras siguen.
+ * Los nombres de campo salen de windsor.ai/data-field/<conector>/. Windsor rechaza con un 400 el pedido entero si un
+ * solo campo no existe o está discontinuado, así que `pedir` saca ese campo, reintenta y deja un aviso con lo que no
+ * se pudo leer. Cada consulta es independiente: si una falla, las otras siguen.
  *
- * Requiere que Instagram y Facebook (páginas) estén conectados como fuentes en la cuenta de Windsor.ai.
- * Sin esto, o sin permiso de la cuenta, cada consulta falla con su motivo y la pantalla lo explica.
+ * Cada red tiene que estar conectada como fuente en la cuenta de Windsor.ai. Si no lo está, Windsor responde 400
+ * `no_accounts_configured` con el link para conectarla: eso no es una falla de Pulso, se informa como «sin conectar».
  *
  * SOLO SERVER-SIDE.
  */
 
 type Fila = Record<string, unknown>;
 
+export interface FuenteOrganica {
+  plataforma: PlataformaOrganica;
+  /** ok = al menos una consulta respondió; sin_conectar = Windsor no tiene cuentas de esa red; error = falló por otro motivo. */
+  estado: "ok" | "sin_conectar" | "error";
+  /** Link de Windsor para conectar la red (solo si estado = sin_conectar). */
+  conectarUrl?: string;
+}
+
 export interface OrganicoResult {
   cuentas: CuentaOrganica[];
   posts: PostOrganico[];
+  fuentes: FuenteOrganica[];
   warnings: string[];
-  /** Ninguna de las dos fuentes respondió: casi seguro no están conectadas en Windsor. */
+  /** Ninguna red respondió y alguna falló por un motivo que no es «sin conectar». */
   sinFuente: boolean;
 }
 
 const MAX_POSTS = 300;
 const MAX_REINTENTOS = 8;
+const CONECTAR_POR_DEFECTO: Record<PlataformaOrganica, string> = {
+  instagram: "https://onboard.windsor.ai?datasource=instagram",
+  facebook: "https://onboard.windsor.ai?datasource=facebook_organic",
+  tiktok: "https://onboard.windsor.ai?datasource=tiktok_organic",
+};
 
 /** Campo que Windsor dice que no reconoce, si el mensaje lo nombra. */
 function campoRechazado(mensaje: string, pedidos: string[], obligatorios: string[]): string | null {
@@ -68,23 +85,42 @@ async function pedir(connector: string, etiqueta: string, campos: string[], obli
   throw new Error(`demasiados campos rechazados (${quitados.join(", ")})`);
 }
 
-/** Corre una consulta; si falla devuelve [] y deja el motivo en los avisos. */
-async function intentar(etiqueta: string, warnings: string[], fn: () => Promise<Fila[]>): Promise<{ rows: Fila[]; ok: boolean }> {
+interface Intento {
+  rows: Fila[];
+  ok: boolean;
+  /** Windsor respondió que la red no tiene cuentas conectadas. */
+  sinConectar: boolean;
+  conectarUrl?: string;
+}
+
+/** Corre una consulta; si falla devuelve [] y deja el motivo en los avisos (salvo «sin conectar», que se informa aparte). */
+async function intentar(etiqueta: string, warnings: string[], fn: () => Promise<Fila[]>): Promise<Intento> {
   try {
-    return { rows: await fn(), ok: true };
+    return { rows: await fn(), ok: true, sinConectar: false };
   } catch (err: any) {
-    warnings.push(`Windsor.ai (${etiqueta}): falló la consulta. Detalle: ${String(err?.message || err).slice(0, 300)}`);
-    return { rows: [], ok: false };
+    const mensaje = String(err?.message || err);
+    if (/no_accounts_configured/.test(mensaje)) {
+      return { rows: [], ok: false, sinConectar: true, conectarUrl: /"connect_url"\s*:\s*"(https:\/\/[^"]+)"/.exec(mensaje)?.[1] };
+    }
+    warnings.push(`Windsor.ai (${etiqueta}): falló la consulta. Detalle: ${mensaje.slice(0, 300)}`);
+    return { rows: [], ok: false, sinConectar: false };
   }
+}
+
+function fuenteDe(plataforma: PlataformaOrganica, intentos: Intento[]): FuenteOrganica {
+  if (intentos.some((i) => i.ok)) return { plataforma, estado: "ok" };
+  if (intentos.every((i) => i.sinConectar)) return { plataforma, estado: "sin_conectar", conectarUrl: intentos.find((i) => i.conectarUrl)?.conectarUrl ?? CONECTAR_POR_DEFECTO[plataforma] };
+  return { plataforma, estado: "error" };
 }
 
 export async function fetchOrganico(range: ResolvedDateRange): Promise<OrganicoResult> {
   const warnings: string[] = [];
   const IG = "instagram";
   const FB = "facebook_organic";
+  const TT = "tiktok_organic";
   const igId = ["account_id"];
 
-  const [igPerfil, igDiario, igTotales, igPosts, fbDiario, fbPosts] = await Promise.all([
+  const [igPerfil, igDiario, igTotales, igPosts, fbDiario, fbPosts, ttDiario, ttPosts] = await Promise.all([
     intentar("Instagram, perfil", warnings, () => pedir(IG, "Instagram (perfil)", ["account_id", "username", "account_name", "date", "followers_count"], igId, range, warnings)),
     intentar("Instagram, alcance diario", warnings, () => pedir(IG, "Instagram (diario)", ["account_id", "username", "account_name", "date", "follower_count", "reach"], igId, range, warnings)),
     intentar("Instagram, vistas e interacciones", warnings, () =>
@@ -113,14 +149,41 @@ export async function fetchOrganico(range: ResolvedDateRange): Promise<OrganicoR
         warnings
       )
     ),
+    intentar("TikTok, cuenta", warnings, () =>
+      pedir(
+        TT,
+        "TikTok (cuenta)",
+        ["account_id", "username", "account_name", "date", "followers_count", "total_followers_count", "video_views", "likes", "comments", "shares", "unique_video_views"],
+        ["account_id"],
+        range,
+        warnings
+      )
+    ),
+    intentar("TikTok, videos", warnings, () =>
+      pedir(
+        TT,
+        "TikTok (videos)",
+        ["account_id", "username", "video_id", "video_caption", "video_share_url", "video_create_datetime", "video_views_count", "video_likes", "video_comments", "video_shares", "video_reach"],
+        ["account_id", "video_id"],
+        range,
+        warnings
+      )
+    ),
   ]);
+
+  const fuentes = [
+    fuenteDe("instagram", [igPerfil, igDiario, igTotales, igPosts]),
+    fuenteDe("facebook", [fbDiario, fbPosts]),
+    fuenteDe("tiktok", [ttDiario, ttPosts]),
+  ];
 
   const cuentas = [
     ...cuentasInstagram({ perfil: igPerfil.rows, diario: igDiario.rows, totales: igTotales.rows, posts: igPosts.rows }),
     ...cuentasFacebook({ diario: fbDiario.rows, posts: fbPosts.rows }),
+    ...cuentasTiktok({ diario: ttDiario.rows, posts: ttPosts.rows }),
   ].sort((a, b) => (b.seguidores ?? -1) - (a.seguidores ?? -1) || a.nombre.localeCompare(b.nombre, "es"));
 
-  const posts = ordenarPosts([...postsInstagram(igPosts.rows), ...postsFacebook(fbPosts.rows)]).slice(0, MAX_POSTS);
-  const sinFuente = ![igPerfil, igDiario, igTotales, igPosts, fbDiario, fbPosts].some((r) => r.ok);
-  return { cuentas, posts, warnings, sinFuente };
+  const posts = ordenarPosts([...postsInstagram(igPosts.rows), ...postsFacebook(fbPosts.rows), ...postsTiktok(ttPosts.rows)]).slice(0, MAX_POSTS);
+  const sinFuente = fuentes.every((f) => f.estado !== "ok") && fuentes.some((f) => f.estado === "error");
+  return { cuentas, posts, fuentes, warnings, sinFuente };
 }

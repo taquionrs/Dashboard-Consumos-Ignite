@@ -709,9 +709,12 @@ function MetasCard({ lineas, periodo, inicio }: { lineas: LineaConEjecucion[]; p
 interface OrganicoRespuesta {
   cuentas: CuentaOrganica[];
   posts: PostOrganico[];
+  fuentes: { plataforma: "instagram" | "facebook" | "tiktok"; estado: "ok" | "sin_conectar" | "error"; conectarUrl?: string }[];
   warnings: string[];
   actualizadoEn: string;
 }
+
+const RED: Record<string, string> = { instagram: "Instagram", facebook: "Facebook", tiktok: "TikTok" };
 
 const norm = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 const nPct = (a: number | null, b: number | null) => (a === null || b === null || b === 0 ? "—" : fmtPct((a / b) * 100));
@@ -749,10 +752,10 @@ function OrganicoCard({ desde, hasta, cuentaPaga, paga }: { desde: string; hasta
     <section className="card">
       <div className="card-head">
         <div>
-          <h2>Orgánico: Instagram y Facebook</h2>
+          <h2>Orgánico: Instagram, Facebook y TikTok</h2>
           <div className="card-sub">
             Lo que pasó sin pauta en el mismo período, para verlo junto a la pauta. Se actualiza cada 5 minutos; Meta consolida el alcance y las vistas con hasta un día de demora.
-            {d?.actualizadoEn ? ` Última consulta: ${fmtDateTime(d.actualizadoEn)}.` : ""}
+            {d?.actualizadoEn ? ` Última consulta: ${fmtDateTime(d.actualizadoEn)}` : ""}
           </div>
         </div>
         <button className="btn" disabled={loading} onClick={cargar}>
@@ -760,7 +763,7 @@ function OrganicoCard({ desde, hasta, cuentaPaga, paga }: { desde: string; hasta
         </button>
       </div>
 
-      {loading && !d && <LoadingPanel what="el orgánico de Instagram y Facebook" />}
+      {loading && !d && <LoadingPanel what="el orgánico de Instagram, Facebook y TikTok" />}
       {error && <ErrorPanel what="el orgánico de Cuentas" detail={error} onRetry={cargar} />}
       {d?.warnings.map((w, i) => (
         <div key={i} className="mock-note">
@@ -768,7 +771,28 @@ function OrganicoCard({ desde, hasta, cuentaPaga, paga }: { desde: string; hasta
         </div>
       ))}
 
-      {d && d.cuentas.length === 0 && <div style={{ ...muted, fontSize: 12.5 }}>Windsor no devolvió ninguna cuenta de Instagram ni página de Facebook para este período.</div>}
+      {d?.fuentes
+        .filter((f) => f.estado === "sin_conectar")
+        .map((f) => (
+          <div key={f.plataforma} className="mock-note">
+            <span className="tq-arrow" style={{ color: "var(--status-warning)" }}>↘</span>{" "}
+            <span>
+              <b>{RED[f.plataforma]} todavía no está conectado en Windsor.</b> Cuando alguien lo conecte, el orgánico aparece acá solo.
+              {f.conectarUrl && (
+                <>
+                  {" "}
+                  <a href={f.conectarUrl} target="_blank" rel="noopener noreferrer">
+                    Conectar {RED[f.plataforma]} en Windsor
+                  </a>
+                </>
+              )}
+            </span>
+          </div>
+        ))}
+
+      {d && d.cuentas.length === 0 && d.fuentes.some((f) => f.estado === "ok") && (
+        <div style={{ ...muted, fontSize: 12.5 }}>Windsor no devolvió ninguna cuenta para este período en las redes que sí están conectadas.</div>
+      )}
 
       {d && cuenta && (
         <>
@@ -777,7 +801,7 @@ function OrganicoCard({ desde, hasta, cuentaPaga, paga }: { desde: string; hasta
             <select value={clave ?? ""} onChange={(e) => setElegida(e.target.value)}>
               {d.cuentas.map((c) => (
                 <option key={c.plataforma + c.accountId} value={c.plataforma + ":" + c.accountId}>
-                  {c.plataforma === "instagram" ? "Instagram" : "Facebook"} · {c.nombre}
+                  {RED[c.plataforma]} · {c.nombre}
                 </option>
               ))}
             </select>

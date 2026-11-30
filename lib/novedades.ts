@@ -42,6 +42,16 @@ export const AREA_LABEL: Record<NovedadArea, string> = {
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: "2026-11-30-cuentas-organico-tiktok",
+    fecha: "2026-11-30",
+    tipo: "mejora",
+    area: "finanzas",
+    titulo: "Cuentas: orgánico de TikTok y aviso claro cuando falta conectar una red",
+    detalle:
+      "La sección de orgánico de Cuentas suma TikTok: seguidores, seguidores nuevos, alcance, vistas, interacciones y los 10 videos con más interacciones de cada cuenta. Además, cuando Instagram, Facebook o TikTok todavía no están conectados en Windsor, Pulso lo dice con un aviso y el link para conectarlos, en vez de mostrar un cartel de falla. Las redes que sí están conectadas se ven normal.",
+    ruta: "/cuentas",
+  },
+  {
     id: "2026-11-30-cuentas-organico",
     fecha: "2026-11-30",
     tipo: "nuevo",

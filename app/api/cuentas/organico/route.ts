@@ -9,11 +9,12 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 90; // ver WINDSOR_TIMEOUT_MS en lib/windsorFetch.ts
 
 /**
- * Orgánico de Instagram y Facebook para la vista Cuentas (pantalla /cuentas). Lo usa quien tiene la página
+ * Orgánico de Instagram, Facebook y TikTok para la vista Cuentas (pantalla /cuentas). Lo usa quien tiene la página
  * Finanzas: lo exige middleware.ts y se vuelve a verificar acá.
  *
  * GET ?range=…[&from=…&to=…]
- *   → { cuentas, posts, warnings, sinFuente, actualizadoEn, periodo }
+ *   → { cuentas, posts, fuentes, warnings, sinFuente, actualizadoEn, periodo }
+ *     `fuentes` dice por red (Instagram, Facebook, TikTok) si respondió, si falta conectarla en Windsor (con el link) o si falló.
  *     Las métricas por cuenta (seguidores, alcance, vistas, interacciones) y las publicaciones del período,
  *     con las de más interacciones primero. Va aparte de /api/cuentas para que una falla del orgánico no
  *     tire abajo la pauta. Nunca devuelve datos de ejemplo.
@@ -56,7 +57,7 @@ export async function GET(request: Request) {
     );
   } catch (err: any) {
     return NextResponse.json(
-      { error: `No se pudo leer el orgánico en Windsor.ai. ¿Están conectados Instagram y Facebook (páginas) como fuentes? Detalle: ${String(err?.message || err).slice(0, 400)}`, periodo },
+      { error: `No se pudo leer el orgánico en Windsor.ai. ¿Están conectados Instagram, Facebook (páginas) y TikTok como fuentes? Detalle: ${String(err?.message || err).slice(0, 400)}`, periodo },
       { status: 502, headers: NO_STORE }
     );
   }
