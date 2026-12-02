@@ -9,7 +9,7 @@
  * Importable desde el servidor y desde el navegador.
  */
 
-export type PlataformaOrganica = "instagram" | "facebook" | "tiktok";
+export type PlataformaOrganica = "instagram" | "facebook" | "tiktok" | "youtube";
 
 export interface CuentaOrganica {
   plataforma: PlataformaOrganica;
@@ -23,6 +23,13 @@ export interface CuentaOrganica {
   alcance: number | null;
   vistas: number | null;
   interacciones: number | null;
+  /** Me gusta del período (Instagram y YouTube: de la cuenta; Facebook y TikTok: Facebook suma sus publicaciones, TikTok la cuenta). */
+  likes: number | null;
+  /** Guardados del período (Instagram: de la cuenta; TikTok: favoritos de los videos; YouTube: altas a listas de reproducción). Facebook no lo informa. */
+  guardados: number | null;
+  compartidos: number | null;
+  /** Clics en enlaces: Instagram, toques en el enlace y los botones del perfil; Facebook, clics en enlaces de las publicaciones. TikTok y YouTube no lo informan. */
+  clicsEnlace: number | null;
   posts: number;
 }
 
@@ -153,6 +160,10 @@ export function cuentasInstagram(f: FilasInstagram): CuentaOrganica[] {
       alcance: sumar(diario.get(id) ?? [], "reach"),
       vistas: sumar(totales.get(id) ?? [], "views"),
       interacciones: sumar(totales.get(id) ?? [], "total_interactions"),
+      likes: sumar(totales.get(id) ?? [], "likes"),
+      guardados: sumar(totales.get(id) ?? [], "saves"),
+      compartidos: sumar(totales.get(id) ?? [], "shares"),
+      clicsEnlace: sumar(totales.get(id) ?? [], "profile_links_taps"),
       posts: (posts.get(id) ?? []).length,
     };
   });
@@ -222,6 +233,10 @@ export function cuentasTiktok(f: FilasTiktok): CuentaOrganica[] {
       alcance: sumar(d, "unique_video_views"),
       vistas: sumar(d, "video_views"),
       interacciones: sumarVarias(d, ["likes", "comments", "shares"]),
+      likes: sumar(d, "likes"),
+      guardados: sumar(posts.get(id) ?? [], "video_favorites"),
+      compartidos: sumar(d, "shares"),
+      clicsEnlace: null,
       posts: (posts.get(id) ?? []).length,
     };
   });
@@ -248,7 +263,74 @@ export function postsTiktok(rows: Fila[]): PostOrganico[] {
       vistas: numero(r.video_views_count),
       likes,
       comentarios,
-      guardados: null,
+      guardados: numero(r.video_favorites),
+      compartidos,
+      interacciones: [likes, comentarios, compartidos].some((p) => p !== null) ? (likes ?? 0) + (comentarios ?? 0) + (compartidos ?? 0) : null,
+    });
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------------------
+// YouTube
+// ---------------------------------------------------------------------------
+
+export interface FilasYoutube {
+  /** Un registro por día del canal: subscriber_count, subscribers_gained_channel, subscribers_lost_channel, views, likes, comments, shares, videos_added_to_playlists. */
+  diario: Fila[];
+  /** Una fila por video (campo `video` = id del video). */
+  posts: Fila[];
+}
+
+export function cuentasYoutube(f: FilasYoutube): CuentaOrganica[] {
+  const ids = new Set<string>();
+  const grupos = [f.diario, f.posts].map((rows) => porCuenta(rows, "channel_id", "account_id"));
+  for (const g of grupos) for (const id of g.keys()) ids.add(id);
+  const [diario, posts] = grupos;
+  return [...ids].map((id) => {
+    const d = diario.get(id) ?? [];
+    const ganados = sumar(d, "subscribers_gained_channel");
+    const perdidos = sumar(d, "subscribers_lost_channel");
+    return {
+      plataforma: "youtube" as const,
+      accountId: id,
+      nombre: nombreDe([...d, ...(posts.get(id) ?? [])], "channel_title", "account_name") || id,
+      seguidores: ultimo(d, "subscriber_count"),
+      seguidoresNuevos: ganados === null ? null : ganados - (perdidos ?? 0),
+      alcance: null,
+      vistas: sumar(d, "views"),
+      interacciones: sumarVarias(d, ["likes", "comments", "shares"]),
+      likes: sumar(d, "likes"),
+      guardados: sumar(d, "videos_added_to_playlists"),
+      compartidos: sumar(d, "shares"),
+      clicsEnlace: null,
+      posts: (posts.get(id) ?? []).length,
+    };
+  });
+}
+
+export function postsYoutube(rows: Fila[]): PostOrganico[] {
+  const out: PostOrganico[] = [];
+  for (const r of rows) {
+    const id = idDe(r, "video");
+    const accountId = idDe(r, "channel_id", "account_id");
+    if (!id || !accountId) continue;
+    const likes = numero(r.likes) ?? numero(r.video_like_count);
+    const comentarios = numero(r.comments) ?? numero(r.video_comment_count);
+    const compartidos = numero(r.shares);
+    out.push({
+      plataforma: "youtube",
+      accountId,
+      id,
+      fecha: dia(r.published_at),
+      tipo: "Video",
+      texto: texto(r.video_title).replace(/\s+/g, " ").trim().slice(0, 140),
+      url: idDe(r, "videourl") || null,
+      alcance: null,
+      vistas: numero(r.views) ?? numero(r.video_view_count),
+      likes,
+      comentarios,
+      guardados: numero(r.videos_added_to_playlists),
       compartidos,
       interacciones: [likes, comentarios, compartidos].some((p) => p !== null) ? (likes ?? 0) + (comentarios ?? 0) + (compartidos ?? 0) : null,
     });
@@ -285,6 +367,10 @@ export function cuentasFacebook(f: FilasFacebook): CuentaOrganica[] {
       alcance: sumar(d, "page_total_media_view_unique"),
       vistas: sumar(d, "page_impressions"),
       interacciones: sumar(d, "page_post_engagements"),
+      likes: sumarVarias(posts.get(id) ?? [], ["post_reactions_total"]) ?? sumar(posts.get(id) ?? [], "post_reactions_like_total"),
+      guardados: null,
+      compartidos: sumar(posts.get(id) ?? [], "post_activity_by_action_type_share"),
+      clicsEnlace: sumar(posts.get(id) ?? [], "post_clicks_by_type_link_clicks") ?? sumar(d, "page_total_actions"),
       posts: (posts.get(id) ?? []).length,
     };
   });

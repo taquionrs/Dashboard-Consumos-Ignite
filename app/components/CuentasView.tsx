@@ -709,14 +709,20 @@ function MetasCard({ lineas, periodo, inicio }: { lineas: LineaConEjecucion[]; p
 interface OrganicoRespuesta {
   cuentas: CuentaOrganica[];
   posts: PostOrganico[];
-  fuentes: { plataforma: "instagram" | "facebook" | "tiktok"; estado: "ok" | "sin_conectar" | "error"; conectarUrl?: string }[];
+  fuentes: { plataforma: "instagram" | "facebook" | "tiktok" | "youtube"; estado: "ok" | "sin_conectar" | "error"; conectarUrl?: string }[];
+  pautaTiktok?: { accountId: string; accountName: string; gasto: number }[];
   warnings: string[];
   actualizadoEn: string;
 }
 
-const RED: Record<string, string> = { instagram: "Instagram", facebook: "Facebook", tiktok: "TikTok" };
+const RED: Record<string, string> = { instagram: "Instagram", facebook: "Facebook", tiktok: "TikTok", youtube: "YouTube" };
 
 const norm = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+/** Palabras de un nombre de cuenta que sirven para emparejar cuentas (3 letras o más, sin palabras comunes como tqn o ads). */
+const palabrasDe = (t: string) =>
+  norm(t)
+    .split(/[^a-z0-9]+/)
+    .filter((w) => w.length >= 3 && !["tqn", "ads", "www", "com", "arg", "los", "las", "del"].includes(w));
 const nPct = (a: number | null, b: number | null) => (a === null || b === null || b === 0 ? "—" : fmtPct((a / b) * 100));
 const dato = (n: number | null) => (n === null ? "—" : fmtNum(n));
 
@@ -740,19 +746,63 @@ function OrganicoCard({ desde, hasta, cuentaPaga, paga }: { desde: string; hasta
   // Cuenta orgánica por defecto: la que comparte una palabra con la cuenta de pauta; si no, la de más seguidores.
   const porDefecto = useMemo(() => {
     if (!d?.cuentas.length) return null;
-    const palabras = norm(cuentaPaga).split(/[^a-z0-9]+/).filter((w) => w.length >= 4);
+    const palabras = palabrasDe(cuentaPaga);
     const par = d.cuentas.find((c) => palabras.some((w) => norm(c.nombre).includes(w)));
     return (par ?? d.cuentas[0]).plataforma + ":" + (par ?? d.cuentas[0]).accountId;
   }, [d, cuentaPaga]);
   const clave = elegida ?? porDefecto;
   const cuenta = d?.cuentas.find((c) => c.plataforma + ":" + c.accountId === clave) ?? null;
+  // Gasto de pauta que acompaña al orgánico: en Meta, la cuenta publicitaria elegida arriba; en TikTok, la(s) cuenta(s) de
+  // TikTok Ads que comparten una palabra con el nombre de la cuenta orgánica (se muestra cuál, para poder corregirlo a ojo).
+  const gastoTiktok = useMemo(() => {
+    if (!cuenta || cuenta.plataforma !== "tiktok") return null;
+    const palabras = palabrasDe(cuenta.nombre);
+    const pares = (d?.pautaTiktok ?? []).filter((a) => palabras.some((w) => norm(a.accountName).includes(w)));
+    return pares.length ? { gasto: pares.reduce((t, a) => t + a.gasto, 0), nombres: pares.map((a) => a.accountName).join(", ") } : null;
+  }, [cuenta, d]);
+  const principales: [string, string][] = !cuenta
+    ? []
+    : cuenta.plataforma === "tiktok"
+      ? [
+          ["Likes", dato(cuenta.likes)],
+          ["Guardados (favoritos)", dato(cuenta.guardados)],
+          ["Compartidos", dato(cuenta.compartidos)],
+          ["Seguidores", dato(cuenta.seguidores)],
+          [gastoTiktok ? `Gasto en pauta (${gastoTiktok.nombres})` : "Gasto en pauta", gastoTiktok ? fmtMoney(gastoTiktok.gasto) : "Sin pauta en TikTok Ads"],
+        ]
+      : cuenta.plataforma === "youtube"
+        ? [
+            ["Suscriptores", dato(cuenta.seguidores)],
+            ["Likes", dato(cuenta.likes)],
+            ["Compartidos", dato(cuenta.compartidos)],
+            ["Guardados (en listas)", dato(cuenta.guardados)],
+          ]
+        : [
+            [cuentaPaga ? `Gasto en pauta (${cuentaPaga})` : "Gasto en pauta", paga ? fmtMoney(paga.gasto) : "—"],
+            ["Seguidores", dato(cuenta.seguidores)],
+            [cuenta.plataforma === "instagram" ? "Impresiones (vistas)" : "Impresiones", dato(cuenta.vistas)],
+            ["Alcance (suma diaria)", dato(cuenta.alcance)],
+            [cuenta.plataforma === "instagram" ? "Clics en el enlace (toques del perfil)" : "Clics en enlaces de publicaciones", dato(cuenta.clicsEnlace)],
+          ];
+  const otras: [string, string][] = !cuenta
+    ? []
+    : [
+        ...(cuenta.plataforma === "tiktok" || cuenta.plataforma === "youtube" ? [] : ([["Likes", dato(cuenta.likes)], ["Compartidos", dato(cuenta.compartidos)]] as [string, string][])),
+        ...(cuenta.plataforma === "instagram" ? ([["Guardados", dato(cuenta.guardados)]] as [string, string][]) : []),
+        [cuenta.plataforma === "youtube" ? "Suscriptores nuevos" : "Seguidores nuevos", dato(cuenta.seguidoresNuevos)],
+        ...(cuenta.plataforma === "tiktok" ? ([["Alcance (suma diaria)", dato(cuenta.alcance)]] as [string, string][]) : []),
+        ...(cuenta.plataforma === "tiktok" || cuenta.plataforma === "youtube" ? ([["Vistas", dato(cuenta.vistas)]] as [string, string][]) : []),
+        ["Interacciones", dato(cuenta.interacciones)],
+        ...(cuenta.alcance ? ([["Interacción / alcance", nPct(cuenta.interacciones, cuenta.alcance)]] as [string, string][]) : []),
+        ["Publicaciones", fmtNum(cuenta.posts)],
+      ];
   const posts = (d?.posts ?? []).filter((p) => cuenta && p.plataforma === cuenta.plataforma && p.accountId === cuenta.accountId).slice(0, 10);
 
   return (
     <section className="card">
       <div className="card-head">
         <div>
-          <h2>Orgánico: Instagram, Facebook y TikTok</h2>
+          <h2>Orgánico: Instagram, Facebook, TikTok y YouTube</h2>
           <div className="card-sub">
             Lo que pasó sin pauta en el mismo período, para verlo junto a la pauta. Se actualiza cada 5 minutos; Meta consolida el alcance y las vistas con hasta un día de demora.
             {d?.actualizadoEn ? ` Última consulta: ${fmtDateTime(d.actualizadoEn)}` : ""}
@@ -763,7 +813,7 @@ function OrganicoCard({ desde, hasta, cuentaPaga, paga }: { desde: string; hasta
         </button>
       </div>
 
-      {loading && !d && <LoadingPanel what="el orgánico de Instagram, Facebook y TikTok" />}
+      {loading && !d && <LoadingPanel what="el orgánico de Instagram, Facebook, TikTok y YouTube" />}
       {error && <ErrorPanel what="el orgánico de Cuentas" detail={error} onRetry={cargar} />}
       {d?.warnings.map((w, i) => (
         <div key={i} className="mock-note">
@@ -807,24 +857,24 @@ function OrganicoCard({ desde, hasta, cuentaPaga, paga }: { desde: string; hasta
             </select>
           </label>
 
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 12, margin: "14px 0" }}>
-            {[
-              ["Seguidores", dato(cuenta.seguidores)],
-              ["Seguidores nuevos", dato(cuenta.seguidoresNuevos)],
-              ["Alcance (suma diaria)", dato(cuenta.alcance)],
-              ["Vistas", dato(cuenta.vistas)],
-              ["Interacciones", dato(cuenta.interacciones)],
-              ["Interacción / alcance", nPct(cuenta.interacciones, cuenta.alcance)],
-              ["Publicaciones", fmtNum(cuenta.posts)],
-            ].map(([t, v]) => (
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: 12, margin: "14px 0 8px" }}>
+            {principales.map(([t, v]) => (
               <div key={t} className="stat-chip">
                 <div className="stat-label">{t}</div>
-                <div style={{ fontSize: 18, fontWeight: 700 }}>{v}</div>
+                <div style={{ fontSize: 20, fontWeight: 700 }}>{v}</div>
+              </div>
+            ))}
+          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 12, margin: "0 0 14px" }}>
+            {otras.map(([t, v]) => (
+              <div key={t} className="stat-chip">
+                <div className="stat-label">{t}</div>
+                <div style={{ fontSize: 15, fontWeight: 600 }}>{v}</div>
               </div>
             ))}
           </div>
 
-          {paga && (
+          {paga && (cuenta.plataforma === "instagram" || cuenta.plataforma === "facebook") && (
             <div className="table-scroll-x" style={{ marginBottom: 14 }}>
               <table className="datatable">
                 <thead>
