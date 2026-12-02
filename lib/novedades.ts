@@ -42,6 +42,16 @@ export const AREA_LABEL: Record<NovedadArea, string> = {
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: "2026-12-02-cuentas-metricas-organico",
+    fecha: "2026-12-02",
+    tipo: "mejora",
+    area: "finanzas",
+    titulo: "Cuentas: las métricas de orgánico que pidió el equipo, por red, y YouTube",
+    detalle:
+      "En el orgánico de Cuentas, cada red muestra sus métricas principales. Instagram y Facebook: gasto en pauta, seguidores, impresiones, alcance y clics en el enlace. TikTok: likes, guardados, compartidos, seguidores y el gasto si la cuenta tiene pauta en TikTok Ads. YouTube (nuevo): suscriptores, likes, compartidos y guardados. Debajo quedan las demás métricas. YouTube también tiene que estar conectado en Windsor; si no lo está, Pulso lo avisa con el link.",
+    ruta: "/cuentas",
+  },
+  {
     id: "2026-11-30-cuentas-organico-tiktok",
     fecha: "2026-11-30",
     tipo: "mejora",

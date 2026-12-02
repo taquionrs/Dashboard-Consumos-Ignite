@@ -1,21 +1,24 @@
 import { fetchWindsorRows } from "./windsorFetch";
+import { fetchTiktokCampaigns } from "./windsorTiktok";
 import type { ResolvedDateRange } from "./windsor";
 import {
   cuentasFacebook,
   cuentasInstagram,
   cuentasTiktok,
+  cuentasYoutube,
   ordenarPosts,
   postsFacebook,
   postsInstagram,
   postsTiktok,
+  postsYoutube,
   type CuentaOrganica,
   type PlataformaOrganica,
   type PostOrganico,
 } from "./organicoCore";
 
 /**
- * Orgánico de Instagram, páginas de Facebook y TikTok vía Windsor.ai (connectors `instagram`, `facebook_organic` y
- * `tiktok_organic`). Las reglas para armar las métricas están en lib/organicoCore.ts.
+ * Orgánico de Instagram, páginas de Facebook, TikTok y YouTube vía Windsor.ai (connectors `instagram`, `facebook_organic`,
+ * `tiktok_organic` y `youtube`). Las reglas para armar las métricas están en lib/organicoCore.ts.
  *
  * Los nombres de campo salen de windsor.ai/data-field/<conector>/. Windsor rechaza con un 400 el pedido entero si un
  * solo campo no existe o está discontinuado, así que `pedir` saca ese campo, reintenta y deja un aviso con lo que no
@@ -41,6 +44,8 @@ export interface OrganicoResult {
   cuentas: CuentaOrganica[];
   posts: PostOrganico[];
   fuentes: FuenteOrganica[];
+  /** Gasto de TikTok Ads del período por cuenta publicitaria, para mostrar «gasto si hay pauta» junto al orgánico de TikTok. */
+  pautaTiktok: { accountId: string; accountName: string; gasto: number }[];
   warnings: string[];
   /** Ninguna red respondió y alguna falló por un motivo que no es «sin conectar». */
   sinFuente: boolean;
@@ -52,6 +57,7 @@ const CONECTAR_POR_DEFECTO: Record<PlataformaOrganica, string> = {
   instagram: "https://onboard.windsor.ai?datasource=instagram",
   facebook: "https://onboard.windsor.ai?datasource=facebook_organic",
   tiktok: "https://onboard.windsor.ai?datasource=tiktok_organic",
+  youtube: "https://onboard.windsor.ai?datasource=youtube",
 };
 
 /** Campo que Windsor dice que no reconoce, si el mensaje lo nombra. */
@@ -113,18 +119,38 @@ function fuenteDe(plataforma: PlataformaOrganica, intentos: Intento[]): FuenteOr
   return { plataforma, estado: "error" };
 }
 
+/** Gasto de TikTok Ads por cuenta publicitaria en el período. Si falla, queda vacío y se avisa: no tira abajo el orgánico. */
+async function gastoTiktokAds(range: ResolvedDateRange, warnings: string[]): Promise<{ accountId: string; accountName: string; gasto: number }[]> {
+  try {
+    const { campaigns, failed } = await fetchTiktokCampaigns(range);
+    if (failed) throw new Error("TikTok Ads no respondió");
+    const porCuenta = new Map<string, { accountId: string; accountName: string; gasto: number }>();
+    for (const c of campaigns) {
+      const gasto = Number.isFinite(c.spend) ? c.spend : 0;
+      const a = porCuenta.get(c.accountId) ?? { accountId: c.accountId, accountName: c.accountName, gasto: 0 };
+      a.gasto += gasto;
+      porCuenta.set(c.accountId, a);
+    }
+    return [...porCuenta.values()];
+  } catch (err: any) {
+    warnings.push(`No se pudo leer el gasto de TikTok Ads para mostrarlo junto al orgánico. Detalle: ${String(err?.message || err).slice(0, 200)}`);
+    return [];
+  }
+}
+
 export async function fetchOrganico(range: ResolvedDateRange): Promise<OrganicoResult> {
   const warnings: string[] = [];
   const IG = "instagram";
   const FB = "facebook_organic";
   const TT = "tiktok_organic";
+  const YT = "youtube";
   const igId = ["account_id"];
 
-  const [igPerfil, igDiario, igTotales, igPosts, fbDiario, fbPosts, ttDiario, ttPosts] = await Promise.all([
+  const [igPerfil, igDiario, igTotales, igPosts, fbDiario, fbPosts, ttDiario, ttPosts, ytDiario, ytPosts, ttAds] = await Promise.all([
     intentar("Instagram, perfil", warnings, () => pedir(IG, "Instagram (perfil)", ["account_id", "username", "account_name", "date", "followers_count"], igId, range, warnings)),
     intentar("Instagram, alcance diario", warnings, () => pedir(IG, "Instagram (diario)", ["account_id", "username", "account_name", "date", "follower_count", "reach"], igId, range, warnings)),
     intentar("Instagram, vistas e interacciones", warnings, () =>
-      pedir(IG, "Instagram (totales)", ["account_id", "username", "account_name", "date", "views", "total_interactions"], igId, range, warnings)
+      pedir(IG, "Instagram (totales)", ["account_id", "username", "account_name", "date", "views", "total_interactions", "likes", "saves", "shares", "profile_links_taps"], igId, range, warnings)
     ),
     intentar("Instagram, publicaciones", warnings, () =>
       pedir(
@@ -137,13 +163,13 @@ export async function fetchOrganico(range: ResolvedDateRange): Promise<OrganicoR
       )
     ),
     intentar("Facebook, páginas", warnings, () =>
-      pedir(FB, "Facebook (páginas)", ["page_id", "page_name", "date", "page_fans", "page_post_engagements", "page_total_media_view_unique", "page_impressions"], ["page_id"], range, warnings)
+      pedir(FB, "Facebook (páginas)", ["page_id", "page_name", "date", "page_fans", "page_post_engagements", "page_total_media_view_unique", "page_impressions", "page_total_actions"], ["page_id"], range, warnings)
     ),
     intentar("Facebook, publicaciones", warnings, () =>
       pedir(
         FB,
         "Facebook (publicaciones)",
-        ["page_id", "page_name", "post_id", "post_created_time", "post_message", "permalink_url", "media_type", "post_reactions_total", "post_comments_total", "post_activity_by_action_type_share", "post_total_media_view_unique", "post_impressions", "post_engagements"],
+        ["page_id", "page_name", "post_id", "post_created_time", "post_message", "permalink_url", "media_type", "post_reactions_total", "post_comments_total", "post_activity_by_action_type_share", "post_total_media_view_unique", "post_impressions", "post_engagements", "post_clicks_by_type_link_clicks"],
         ["page_id", "post_id"],
         range,
         warnings
@@ -163,27 +189,50 @@ export async function fetchOrganico(range: ResolvedDateRange): Promise<OrganicoR
       pedir(
         TT,
         "TikTok (videos)",
-        ["account_id", "username", "video_id", "video_caption", "video_share_url", "video_create_datetime", "video_views_count", "video_likes", "video_comments", "video_shares", "video_reach"],
+        ["account_id", "username", "video_id", "video_caption", "video_share_url", "video_create_datetime", "video_views_count", "video_likes", "video_comments", "video_shares", "video_reach", "video_favorites"],
         ["account_id", "video_id"],
         range,
         warnings
       )
     ),
+    intentar("YouTube, canal", warnings, () =>
+      pedir(
+        YT,
+        "YouTube (canal)",
+        ["channel_id", "channel_title", "account_name", "date", "subscriber_count", "subscribers_gained_channel", "subscribers_lost_channel", "views", "likes", "comments", "shares", "videos_added_to_playlists"],
+        ["channel_id"],
+        range,
+        warnings
+      )
+    ),
+    intentar("YouTube, videos", warnings, () =>
+      pedir(
+        YT,
+        "YouTube (videos)",
+        ["channel_id", "channel_title", "video", "video_title", "published_at", "videourl", "views", "likes", "comments", "shares", "videos_added_to_playlists"],
+        ["channel_id", "video"],
+        range,
+        warnings
+      )
+    ),
+    gastoTiktokAds(range, warnings),
   ]);
 
   const fuentes = [
     fuenteDe("instagram", [igPerfil, igDiario, igTotales, igPosts]),
     fuenteDe("facebook", [fbDiario, fbPosts]),
     fuenteDe("tiktok", [ttDiario, ttPosts]),
+    fuenteDe("youtube", [ytDiario, ytPosts]),
   ];
 
   const cuentas = [
     ...cuentasInstagram({ perfil: igPerfil.rows, diario: igDiario.rows, totales: igTotales.rows, posts: igPosts.rows }),
     ...cuentasFacebook({ diario: fbDiario.rows, posts: fbPosts.rows }),
     ...cuentasTiktok({ diario: ttDiario.rows, posts: ttPosts.rows }),
+    ...cuentasYoutube({ diario: ytDiario.rows, posts: ytPosts.rows }),
   ].sort((a, b) => (b.seguidores ?? -1) - (a.seguidores ?? -1) || a.nombre.localeCompare(b.nombre, "es"));
 
-  const posts = ordenarPosts([...postsInstagram(igPosts.rows), ...postsFacebook(fbPosts.rows), ...postsTiktok(ttPosts.rows)]).slice(0, MAX_POSTS);
+  const posts = ordenarPosts([...postsInstagram(igPosts.rows), ...postsFacebook(fbPosts.rows), ...postsTiktok(ttPosts.rows), ...postsYoutube(ytPosts.rows)]).slice(0, MAX_POSTS);
   const sinFuente = fuentes.every((f) => f.estado !== "ok") && fuentes.some((f) => f.estado === "error");
-  return { cuentas, posts, fuentes, warnings, sinFuente };
+  return { cuentas, posts, fuentes, pautaTiktok: ttAds, warnings, sinFuente };
 }

@@ -14,11 +14,13 @@ Guarda el presupuesto del año: `{ inicio: "AAAA-MM-DD", lineas: [{ id?, nombre,
 
 ## `GET /api/cuentas/organico?range=custom&from=…&to=…`
 
-Orgánico de Instagram, de páginas de Facebook y de TikTok, vía Windsor.ai (conectores `instagram`, `facebook_organic` y `tiktok_organic`), para el mismo período que la pauta. Devuelve `fuentes` (por red: `ok`, `sin_conectar` con el link de Windsor para conectarla, o `error`), `cuentas` (seguidores, seguidores nuevos, alcance, vistas, interacciones y cantidad de publicaciones) y `posts` (hasta 300, los de más interacciones primero). Va aparte de `/api/cuentas` para que una falla del orgánico no tire abajo la pauta.
+Orgánico de Instagram, de páginas de Facebook, de TikTok y de YouTube, vía Windsor.ai (conectores `instagram`, `facebook_organic`, `tiktok_organic` y `youtube`), para el mismo período que la pauta. Devuelve `fuentes` (por red: `ok`, `sin_conectar` con el link de Windsor para conectarla, o `error`), `cuentas` (seguidores, seguidores nuevos, alcance, vistas, interacciones y cantidad de publicaciones) y `posts` (hasta 300, los de más interacciones primero). Va aparte de `/api/cuentas` para que una falla del orgánico no tire abajo la pauta.
 
 - **Fuente:** hay que conectar Instagram, Facebook (páginas) y TikTok orgánico como fuentes en la cuenta de Windsor.ai (el plan Basic admite 3 fuentes: hoy están ocupadas por Meta Ads, Google Ads y TikTok Ads). Una red sin conectar no es un error: Windsor responde `no_accounts_configured` y la pantalla muestra el aviso con el link para conectarla; las otras redes se ven normal.
 - **Casi en tiempo real:** se vuelve a consultar cada 5 minutos como el resto de Pulso. Meta consolida el alcance y las vistas orgánicas con hasta un día de demora.
 - **Campos:** salen de la documentación de Windsor. Si Windsor rechaza uno (no existe o está discontinuado), `lib/windsorOrganic.ts` lo saca del pedido, reintenta y deja un aviso con lo que no se pudo leer. Cada consulta es independiente.
+- **Métricas por red** (las que pidió el equipo de medios): Instagram y Facebook, gasto en pauta (de la cuenta publicitaria elegida), seguidores, impresiones, alcance y clics en el enlace; TikTok, likes, guardados (favoritos de los videos), compartidos, seguidores y gasto en pauta (`pautaTiktok`: gasto de TikTok Ads por cuenta, emparejado por nombre con la cuenta orgánica); YouTube, suscriptores, likes, compartidos y guardados (altas a listas de reproducción).
+- **Clics en el enlace:** Instagram no informa el clic al enlace de la bio por separado: se usan los toques en el enlace y los botones del perfil (`profile_links_taps`). Facebook suma los clics en enlaces de sus publicaciones (`post_clicks_by_type_link_clicks`). TikTok y YouTube no lo informan.
 - **Alcance aproximado:** suma el alcance diario, así que una persona alcanzada dos días cuenta dos veces.
 
 ## Metas del plan de medios
