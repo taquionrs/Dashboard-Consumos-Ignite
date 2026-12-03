@@ -144,6 +144,8 @@ const monthName = (key: string) => MONTHS[Number(key.slice(5, 7)) - 1] ?? key;
 
 // Mismo formato que la UI de Pulso ($ pegado al número, punto de miles).
 const money = (n: number) => "$" + Math.round(n).toLocaleString("es-AR");
+// Métricas de costo (costo por seguidor): siempre con 2 decimales. El gasto total sigue redondeado (money).
+const money2 = (n: number) => "$" + n.toLocaleString("es-AR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const int = (n: number) => Math.round(n).toLocaleString("es-AR");
 const dec1 = (n: number) => n.toLocaleString("es-AR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const pct0 = (n: number) => `${Math.round(n)}%`;
@@ -497,7 +499,7 @@ export function costPerFollowerBlocks(groups: AdsByPlatform[]): Built {
     head: [C(x.ad.adName)],
     lines: [
       [C(x.ad.campaignName), ` · ${PLATFORM_LABEL[x.platform]}`],
-      ["💵 ", B(`${money(x.cpf)} por seguidor`), ` · ${int(x.ad.followers as number)} seguidores · gastó ${money(x.ad.spend)}`],
+      ["💵 ", B(`${money2(x.cpf)} por seguidor`), ` · ${int(x.ad.followers as number)} seguidores · gastó ${money(x.ad.spend)}`],
     ],
   });
   const note = `Seguidores ganados atribuidos al anuncio (Meta y TikTok), con al menos ${T.costPerFollowerMinFollowers}. Menor costo = mejor.`;
