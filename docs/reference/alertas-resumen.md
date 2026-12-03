@@ -20,7 +20,7 @@ Todo sobre una **ventana de 7 días completos** (del día −7 al día −1) y, 
 
 | Alerta | Cuándo avisa | Datos |
 |---|---|---|
-| **Costo por seguidor** | Ranking de los 3 más baratos y los 3 más caros: gasto ÷ seguidores ganados, con al menos 5 seguidores. | Meta (`instagram_profile_follow` + `actions_like`) y TikTok (`follows`). Google no expone seguidores. |
+| **Costo por seguidor** | Ranking de los 3 más baratos y los 3 más caros: gasto ÷ seguidores ganados, con al menos 5 seguidores. El costo se muestra con 2 decimales (ej. `$1.234,57`); los montos de gasto van redondeados. | Meta (`instagram_profile_follow` + `actions_like`) y TikTok (`follows`). Google no expone seguidores. |
 | **Variación contra la semana anterior** | Por campaña: gasto o impresiones cambian 30 % o más, o el CTR 25 % o más (relativo). Solo campañas con 5.000+ impresiones la semana previa. | Gasto, impresiones y clicks por anuncio |
 | **Frecuencia alta en Meta** | Campañas con frecuencia (impresiones ÷ alcance de toda la ventana) de 3 o más y 5.000+ impresiones. **Siempre muestra la frecuencia más alta**, aunque no haya alerta. | Meta: `impressions` y `reach` sin segmentar por día |
 | **CTR muy por debajo del de su campaña** | Anuncios con 1.000+ impresiones y CTR menor al 50 % del promedio de su campaña (campañas con 2+ anuncios evaluables). | Impresiones y clicks por anuncio |
