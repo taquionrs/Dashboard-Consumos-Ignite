@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { CLIENTES_COMUNIDADES, clientePorId, organicaEsDeCliente, type ClienteComunidad } from "@/lib/clientesComunidades";
 import { PageHeader } from "./PageChrome";
 import { ErrorPanel, LoadingPanel } from "./StatusUI";
 import { fetchJson } from "@/lib/clientFetch";
@@ -25,6 +26,8 @@ interface Respuesta {
   fuente?: string;
   cuentas?: { accountId: string; accountName: string; gasto: number }[];
   cuenta?: string | null;
+  cliente?: { id: string; nombre: string } | null;
+  campanasCliente?: { campaignId: string; nombre: string; gasto: number; impresiones: number; alcance: number; clics: number; resultados: number }[];
   resumen?: Resumen;
   ejecucion?: { lineas: LineaConEjecucion[]; sinAsignar: number } | null;
   warnings?: string[];
@@ -51,6 +54,8 @@ export default function CuentasView({ session }: { session: Session }) {
   const [desde, setDesde] = useState("");
   const [hasta, setHasta] = useState("");
   const [cuenta, setCuenta] = useState<string | null>(null);
+  const [clienteId, setClienteId] = useState<string | null>(null);
+  const cliente = clientePorId(clienteId);
   const [data, setData] = useState<Respuesta | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -64,12 +69,13 @@ export default function CuentasView({ session }: { session: Session }) {
     setLoading(true);
     setError(null);
     const q = new URLSearchParams(custom ? { range: "custom", from: desde, to: hasta } : { range: preset });
-    if (cuenta) q.set("cuenta", cuenta);
+    if (clienteId) q.set("cliente", clienteId);
+    else if (cuenta) q.set("cuenta", cuenta);
     fetchJson<Respuesta>(`/api/cuentas?${q}`)
       .then(setData)
       .catch((err) => setError(clean(err)))
       .finally(() => setLoading(false));
-  }, [preset, desde, hasta, cuenta, custom, listo]);
+  }, [preset, desde, hasta, cuenta, clienteId, custom, listo]);
   useEffect(cargar, [cargar]);
 
   // La primera vez, quedarse con la cuenta de Froneri si aparece: las propias de Taquión no son parte del plan.
@@ -98,7 +104,7 @@ export default function CuentasView({ session }: { session: Session }) {
           <button className="chip" aria-pressed={custom} onClick={() => setPreset("custom")}>
             Fechas propias
           </button>
-          {data?.cuentas && data.cuentas.length > 0 && (
+          {!cliente && data?.cuentas && data.cuentas.length > 0 && (
             <label style={{ fontSize: 12.5, marginLeft: "auto" }}>
               Cuenta{" "}
               <select value={cuenta ?? ""} onChange={(e) => setCuenta(e.target.value || null)}>
@@ -111,6 +117,25 @@ export default function CuentasView({ session }: { session: Session }) {
               </select>
             </label>
           )}
+        </div>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginTop: 10 }}>
+          <span style={{ ...muted, fontSize: 12.5 }}>Ver:</span>
+          <button className="chip" aria-pressed={!cliente} onClick={() => setClienteId(null)}>
+            Plan de Froneri
+          </button>
+          {CLIENTES_COMUNIDADES.map((c) => (
+            <button
+              key={c.id}
+              className="chip"
+              aria-pressed={clienteId === c.id}
+              onClick={() => {
+                setClienteId(c.id);
+                if (preset === "plan") setPreset("28d"); // el plan de Froneri empieza en mayo: para un cliente, lo útil es lo reciente
+              }}
+            >
+              {c.nombre}
+            </button>
+          ))}
         </div>
         {custom && (
           <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginTop: 10, fontSize: 12.5 }}>
@@ -146,7 +171,7 @@ export default function CuentasView({ session }: { session: Session }) {
         </div>
       )}
 
-      {data && (
+      {data && !cliente && (
         <PresupuestoCard
           data={data}
           editando={editando}
@@ -158,20 +183,23 @@ export default function CuentasView({ session }: { session: Session }) {
         />
       )}
 
-      {data?.ejecucion && <MetasCard lineas={data.ejecucion.lineas} periodo={data.periodo} inicio={data.presupuesto?.inicio} />}
+      {!cliente && data?.ejecucion && <MetasCard lineas={data.ejecucion.lineas} periodo={data.periodo} inicio={data.presupuesto?.inicio} />}
 
-      {data?.presupuesto && <GastosCard data={data} onCambio={cargar} />}
+      {!cliente && data?.presupuesto && <GastosCard data={data} onCambio={cargar} />}
 
       {data && (
         <OrganicoCard
           desde={data.periodo.desde}
           hasta={data.periodo.hasta}
-          cuentaPaga={data.cuentas?.find((c) => c.accountId === data.cuenta)?.accountName ?? ""}
+          cliente={cliente}
+          cuentaPaga={cliente ? cliente.nombre : (data.cuentas?.find((c) => c.accountId === data.cuenta)?.accountName ?? "")}
           paga={r ? { gasto: r.total.gasto, impresiones: r.total.impresiones, alcance: r.total.alcance } : null}
         />
       )}
 
-      {r && !loading && (
+      {cliente && data?.campanasCliente && !loading && <ClienteCard cliente={cliente} data={data} />}
+
+      {r && !loading && !cliente && (
         <>
           <section className="card">
             <div className="card-head">
@@ -727,7 +755,7 @@ const nPct = (a: number | null, b: number | null) => (a === null || b === null |
 const dato = (n: number | null) => (n === null ? "—" : fmtNum(n));
 
 /** Orgánico de Instagram y Facebook del mismo período, para ver pauta y orgánico juntos. Datos: /api/cuentas/organico. */
-function OrganicoCard({ desde, hasta, cuentaPaga, paga }: { desde: string; hasta: string; cuentaPaga: string; paga: { gasto: number; impresiones: number; alcance: number } | null }) {
+function OrganicoCard({ desde, hasta, cliente, cuentaPaga, paga }: { desde: string; hasta: string; cliente: ClienteComunidad | null; cuentaPaga: string; paga: { gasto: number; impresiones: number; alcance: number } | null }) {
   const [d, setD] = useState<OrganicoRespuesta | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -743,15 +771,17 @@ function OrganicoCard({ desde, hasta, cuentaPaga, paga }: { desde: string; hasta
   }, [desde, hasta]);
   useEffect(cargar, [cargar]);
 
+  // Con un cliente elegido, solo sus cuentas (por el nombre de la página, usuario o canal).
+  const visibles = useMemo(() => (d ? (cliente ? d.cuentas.filter((c) => organicaEsDeCliente(c.nombre, cliente)) : d.cuentas) : []), [d, cliente]);
   // Cuenta orgánica por defecto: la que comparte una palabra con la cuenta de pauta; si no, la de más seguidores.
   const porDefecto = useMemo(() => {
-    if (!d?.cuentas.length) return null;
+    if (!visibles.length) return null;
     const palabras = palabrasDe(cuentaPaga);
-    const par = d.cuentas.find((c) => palabras.some((w) => norm(c.nombre).includes(w)));
-    return (par ?? d.cuentas[0]).plataforma + ":" + (par ?? d.cuentas[0]).accountId;
-  }, [d, cuentaPaga]);
-  const clave = elegida ?? porDefecto;
-  const cuenta = d?.cuentas.find((c) => c.plataforma + ":" + c.accountId === clave) ?? null;
+    const par = visibles.find((c) => palabras.some((w) => norm(c.nombre).includes(w)));
+    return (par ?? visibles[0]).plataforma + ":" + (par ?? visibles[0]).accountId;
+  }, [visibles, cuentaPaga]);
+  const clave = elegida && visibles.some((c) => c.plataforma + ":" + c.accountId === elegida) ? elegida : porDefecto;
+  const cuenta = visibles.find((c) => c.plataforma + ":" + c.accountId === clave) ?? null;
   // Gasto de pauta que acompaña al orgánico: en Meta, la cuenta publicitaria elegida arriba; en TikTok, la(s) cuenta(s) de
   // TikTok Ads que comparten una palabra con el nombre de la cuenta orgánica (se muestra cuál, para poder corregirlo a ojo).
   const gastoTiktok = useMemo(() => {
@@ -843,13 +873,18 @@ function OrganicoCard({ desde, hasta, cuentaPaga, paga }: { desde: string; hasta
       {d && d.cuentas.length === 0 && d.fuentes.some((f) => f.estado === "ok") && (
         <div style={{ ...muted, fontSize: 12.5 }}>Windsor no devolvió ninguna cuenta para este período en las redes que sí están conectadas.</div>
       )}
+      {d && cliente && visibles.length === 0 && (
+        <div style={{ ...muted, fontSize: 12.5 }}>
+          Todavía no hay cuentas orgánicas de <b>{cliente.nombre}</b> entre las que devuelve Windsor. Se buscan por el nombre de la página, el usuario o el canal («{cliente.nombre}»). Si ya está conectada con otro nombre, avisá y se agrega.
+        </div>
+      )}
 
       {d && cuenta && (
         <>
           <label style={{ fontSize: 12.5 }}>
             Cuenta{" "}
             <select value={clave ?? ""} onChange={(e) => setElegida(e.target.value)}>
-              {d.cuentas.map((c) => (
+              {visibles.map((c) => (
                 <option key={c.plataforma + c.accountId} value={c.plataforma + ":" + c.accountId}>
                   {RED[c.plataforma]} · {c.nombre}
                 </option>
@@ -955,6 +990,58 @@ function OrganicoCard({ desde, hasta, cuentaPaga, paga }: { desde: string; hasta
           )}
           {posts.length === 0 && <div style={{ ...muted, fontSize: 12.5 }}>Esta cuenta no tuvo publicaciones en el período.</div>}
         </>
+      )}
+    </section>
+  );
+}
+
+/** Pauta de un cliente de comunidades: total del período y una fila por campaña (no siguen la convención de marca/ocasión de Froneri). */
+function ClienteCard({ cliente, data }: { cliente: ClienteComunidad; data: Respuesta }) {
+  const t = data.resumen?.total;
+  const filas = data.campanasCliente ?? [];
+  return (
+    <section className="card">
+      <div className="card-head">
+        <div>
+          <h2>
+            Pauta de {cliente.nombre}: {fmtMoney(t?.gasto ?? 0)}
+          </h2>
+          <div className="card-sub">
+            {fmtNum(t?.campanas ?? 0)} campañas · {fmtNum(t?.impresiones ?? 0)} impresiones · {fmtNum(t?.conversiones ?? 0)} resultados.
+            {cliente.campanas.length > 0 ? " La cuenta publicitaria se comparte con otras comunidades: se cuentan solo las campañas cuyo nombre lleva el de este cliente." : " Todas las campañas de la cuenta publicitaria son de este cliente."}
+          </div>
+        </div>
+      </div>
+      {filas.length === 0 ? (
+        <div style={{ ...muted, fontSize: 12.5 }}>No hay campañas de {cliente.nombre} con gasto en este período.</div>
+      ) : (
+        <div className="table-scroll-x">
+          <table className="datatable">
+            <thead>
+              <tr>
+                <th>Campaña</th>
+                <th className="num">Gasto</th>
+                <th className="num">Impresiones</th>
+                <th className="num">Alcance</th>
+                <th className="num">Clics</th>
+                <th className="num">Resultados</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filas.map((f) => (
+                <tr key={f.campaignId}>
+                  <td style={{ maxWidth: 380 }}>{f.nombre}</td>
+                  <td className="num">{fmtMoney(f.gasto)}</td>
+                  <td className="num">{fmtNum(f.impresiones)}</td>
+                  <td className="num">{fmtNum(f.alcance)}</td>
+                  <td className="num">{fmtNum(f.clics)}</td>
+                  <td className="num">{fmtNum(f.resultados)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <div style={{ ...muted, fontSize: 11.5, marginTop: 6 }}>El alcance no se puede sumar entre campañas sin repetir personas: el total es orientativo.</div>
+        </div>
       )}
     </section>
   );
