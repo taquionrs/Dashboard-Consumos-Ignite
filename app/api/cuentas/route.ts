@@ -9,6 +9,7 @@ import { CUENTAS_NOT_CONFIGURED, CuentasError, getPresupuesto, listAudit, savePr
 import { ejecucionPorLinea, gastosDelPeriodo, gastosPorCampana, resumir, validarPresupuesto } from "@/lib/cuentasCore";
 import { listGastos } from "@/lib/cuentasGastos";
 import { normAccountId } from "@/lib/matchKeys";
+import { campanaEsDeCliente, clientePorId } from "@/lib/clientesComunidades";
 import type { CampaignRow } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -18,10 +19,12 @@ export const maxDuration = 90; // ver WINDSOR_TIMEOUT_MS en lib/windsorFetch.ts
  * Vista Cuentas (pantalla /cuentas). La usa quien tiene la página Finanzas:
  * lo exige middleware.ts y se vuelve a verificar acá.
  *
- * GET ?range=…[&from=…&to=…][&cuenta=<accountId>]
+ * GET ?range=…[&from=…&to=…][&cuenta=<accountId>][&cliente=<id>]
  *   → gastos cargados a mano del período (`gastos`, ver /api/cuentas/gastos) y gasto real de Meta del período ordenado por marca, ocasión y objetivo, y la ejecución de cada línea
  *     del presupuesto del año (ejecutado, % y saldo). Solo Meta por ahora; sin datos de ejemplo: si Windsor
  *     falla y no hay un resultado reciente, responde error.
+ *   Con `cliente` (comunidad-podcast, enjambre, la-escapada, cortado-en-jarrito) se miran solo las campañas de ese cliente (ver lib/clientesComunidades.ts):
+ *     `resumen.total` y `campanasCliente` (una fila por campaña); no se cruza con el presupuesto de Froneri (`ejecucion` null).
  * PUT { inicio, lineas }  → guarda el presupuesto del año (con auditoría de quién lo cambió).
  */
 
@@ -90,6 +93,19 @@ export async function GET(request: Request) {
       porCuenta.set(k, a);
     }
     const cuentas = [...porCuenta.values()].sort((a, b) => b.gasto - a.gasto);
+
+    const cliente = clientePorId(sp.get("cliente"));
+    if (sp.get("cliente") && !cliente) return NextResponse.json({ ...base, error: "Ese cliente no existe." }, { status: 400, headers: NO_STORE });
+    if (cliente) {
+      const deCliente = result.value.campaigns.filter((c) => campanaEsDeCliente(c, cliente));
+      const campanasCliente = deCliente
+        .map((c) => ({ campaignId: c.campaignId, nombre: c.campaignName, gasto: c.spend, impresiones: c.impressions, alcance: c.reach ?? 0, clics: c.clicks, resultados: c.conversions }))
+        .sort((a, b) => b.gasto - a.gasto);
+      return NextResponse.json(
+        { ...base, source: "windsor", fuente: "Meta Ads", cuentas, cuenta: cliente.cuentaMeta, cliente: { id: cliente.id, nombre: cliente.nombre }, resumen: resumir(deCliente), campanasCliente, ejecucion: null, warnings },
+        { headers: NO_STORE },
+      );
+    }
 
     const cuenta = sp.get("cuenta");
     const campanas = cuenta ? result.value.campaigns.filter((c) => normAccountId(c.accountId) === normAccountId(cuenta)) : result.value.campaigns;

@@ -42,6 +42,16 @@ export const AREA_LABEL: Record<NovedadArea, string> = {
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: "2026-12-03-cuentas-clientes-comunidades",
+    fecha: "2026-12-03",
+    tipo: "mejora",
+    area: "finanzas",
+    titulo: "Cuentas: vista por cliente para La Comunidad Podcast, El Enjambre, La Escapada y Cortado en Jarrito",
+    detalle:
+      "En Cuentas hay botones para ver cada uno de estos cuatro clientes. Muestran su pauta (solo las campañas de ese cliente: tres comparten la cuenta «TQN - Growing 2 - LC» y La Escapada tiene la suya) y su orgánico (solo las cuentas de Instagram, Facebook, TikTok y YouTube que se llamen como él). Si todavía no están conectadas en Windsor, la pantalla lo avisa y muestra la pauta igual.",
+    ruta: "/cuentas",
+  },
+  {
     id: "2026-12-02-cuentas-metricas-organico",
     fecha: "2026-12-02",
     tipo: "mejora",
