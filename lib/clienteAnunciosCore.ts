@@ -72,6 +72,20 @@ export function resumirAnuncios(ads: AdRow[]): ResumenAnuncios {
   };
 }
 
+/**
+ * Nombre del anuncio sin el nombre de su campaña cuando empieza con él (los anuncios suelen llamarse «<campaña>_POST_NOMBRE»):
+ * en la lista queda «POST_NOMBRE» y la campaña va aparte. Si no empieza con la campaña, el nombre queda tal cual.
+ */
+export function nombreCorto(adName: string, campaignName: string): string {
+  const a = adName.trim();
+  const c = campaignName.trim();
+  if (c && a.length > c.length && a.toLowerCase().startsWith(c.toLowerCase())) {
+    const resto = a.slice(c.length).replace(/^[s_-–—:|]+/, "");
+    if (resto) return resto;
+  }
+  return a;
+}
+
 export type OrdenRanking = "ctr" | "cpc" | "seguidor";
 
 export const ORDENES: { key: OrdenRanking; label: string; criterio: string }[] = [
