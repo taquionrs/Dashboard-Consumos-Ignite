@@ -133,6 +133,28 @@ const nombreDe = (rows: Fila[], ...campos: string[]): string => {
 // Instagram
 // ---------------------------------------------------------------------------
 
+/**
+ * Instagram "Seguidores nuevos" (follower_count) solo se puede pedir para los últimos 30 días, sin contar hoy: con un período más
+ * largo Windsor rechaza el pedido entero (y Pulso lo tomaba por un campo discontinuado). Devuelve el tramo del período que sí se
+ * puede pedir, o null si no queda ninguno (período de hoy o más viejo que 30 días). `recortado` = el período empezaba antes de la
+ * ventana (que solo falte hoy no se avisa). Fechas AAAA-MM-DD.
+ */
+export const IG_SEGUIDORES_NUEVOS_DIAS = 30;
+
+export function rangoSeguidoresNuevosIG(desde: string, hasta: string, hoy: string): { desde: string; hasta: string; recortado: boolean } | null {
+  const dia = (iso: string, delta: number) => {
+    const d = new Date(iso + "T12:00:00Z");
+    d.setUTCDate(d.getUTCDate() + delta);
+    return d.toISOString().slice(0, 10);
+  };
+  const minimo = dia(hoy, -IG_SEGUIDORES_NUEVOS_DIAS);
+  const maximo = dia(hoy, -1);
+  const d = desde < minimo ? minimo : desde;
+  const h = hasta > maximo ? maximo : hasta;
+  if (d > h) return null;
+  return { desde: d, hasta: h, recortado: d !== desde };
+}
+
 export interface FilasInstagram {
   /** Datos del perfil (followers_count). */
   perfil: Fila[];

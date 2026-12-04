@@ -42,6 +42,16 @@ export const AREA_LABEL: Record<NovedadArea, string> = {
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: "2026-12-04-instagram-seguidores-nuevos",
+    fecha: "2026-12-04",
+    tipo: "arreglo",
+    area: "finanzas",
+    titulo: "Cuentas: seguidores nuevos de Instagram con períodos largos",
+    detalle:
+      "Con un período largo (por ejemplo Todo el plan) los seguidores nuevos de Instagram no aparecían y salía un aviso de campo discontinuado. Windsor solo informa los últimos 30 días: ahora se muestran esos días y la pantalla avisa qué tramo se está viendo.",
+    ruta: "/cuentas",
+  },
+  {
     id: "2026-12-04-cuentas-pestanas-anuncios",
     fecha: "2026-12-04",
     tipo: "mejora",

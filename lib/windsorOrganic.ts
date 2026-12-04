@@ -1,12 +1,13 @@
 import { fetchWindsorRows } from "./windsorFetch";
 import { fetchTiktokCampaigns } from "./windsorTiktok";
-import type { ResolvedDateRange } from "./windsor";
+import { resolveDateRange, type ResolvedDateRange } from "./windsor";
 import {
   cuentasFacebook,
   cuentasInstagram,
   cuentasTiktok,
   cuentasYoutube,
   ordenarPosts,
+  rangoSeguidoresNuevosIG,
   postsFacebook,
   postsInstagram,
   postsTiktok,
@@ -145,10 +146,28 @@ export async function fetchOrganico(range: ResolvedDateRange): Promise<OrganicoR
   const TT = "tiktok_organic";
   const YT = "youtube";
   const igId = ["account_id"];
+  const hoy = resolveDateRange("today").dateTo;
 
   const [igPerfil, igDiario, igTotales, igPosts, fbDiario, fbPosts, ttDiario, ttPosts, ytDiario, ytPosts, ttAds] = await Promise.all([
     intentar("Instagram, perfil", warnings, () => pedir(IG, "Instagram (perfil)", ["account_id", "username", "account_name", "date", "followers_count"], igId, range, warnings)),
-    intentar("Instagram, alcance diario", warnings, () => pedir(IG, "Instagram (diario)", ["account_id", "username", "account_name", "date", "follower_count", "reach"], igId, range, warnings)),
+    intentar("Instagram, alcance diario", warnings, async () => {
+      const alcance = await pedir(IG, "Instagram (diario)", ["account_id", "username", "account_name", "date", "reach"], igId, range, warnings);
+      // Seguidores nuevos: Windsor solo lo informa para los últimos 30 días (sin hoy). Va en un pedido aparte para que un período
+      // largo no tire abajo el alcance, y se avisa cuando el tramo es más corto que el período elegido.
+      const tramo = rangoSeguidoresNuevosIG(range.dateFrom, range.dateTo, hoy);
+      if (!tramo) {
+        warnings.push("Seguidores nuevos de Instagram: Windsor solo los informa de los últimos 30 días (sin contar hoy) y el período elegido queda fuera de esa ventana.");
+        return alcance;
+      }
+      let nuevos: Fila[] = [];
+      try {
+        nuevos = await pedir(IG, "Instagram (seguidores nuevos)", ["account_id", "username", "account_name", "date", "follower_count"], igId, { ...range, dateFrom: tramo.desde, dateTo: tramo.hasta }, warnings);
+        if (tramo.recortado) warnings.push(`Seguidores nuevos de Instagram: Windsor solo los informa de los últimos 30 días (sin contar hoy). Se muestran los del ${tramo.desde} al ${tramo.hasta}.`);
+      } catch (err: any) {
+        warnings.push(`Windsor.ai (Instagram, seguidores nuevos): falló la consulta. Detalle: ${String(err?.message || err).slice(0, 300)}`);
+      }
+      return [...alcance, ...nuevos];
+    }),
     intentar("Instagram, vistas e interacciones", warnings, () =>
       pedir(IG, "Instagram (totales)", ["account_id", "username", "account_name", "date", "views", "total_interactions", "likes", "saves", "shares", "profile_links_taps"], igId, range, warnings)
     ),
