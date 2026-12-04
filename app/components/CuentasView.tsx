@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { CLIENTES_COMUNIDADES, clientePorId, organicaEsDeCliente, type ClienteComunidad } from "@/lib/clientesComunidades";
+import ClienteAnuncios from "./ClienteAnuncios";
 import { PageHeader } from "./PageChrome";
 import { ErrorPanel, LoadingPanel } from "./StatusUI";
 import { fetchJson } from "@/lib/clientFetch";
@@ -118,16 +119,16 @@ export default function CuentasView({ session }: { session: Session }) {
             </label>
           )}
         </div>
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginTop: 10 }}>
-          <span style={{ ...muted, fontSize: 12.5 }}>Ver:</span>
-          <button className="chip" aria-pressed={!cliente} onClick={() => setClienteId(null)}>
+        <div className="tabs" role="tablist" aria-label="Cuenta o comunidad" style={{ marginTop: 14 }}>
+          <button className="tab" role="tab" aria-selected={!cliente} onClick={() => setClienteId(null)}>
             Plan de Froneri
           </button>
           {CLIENTES_COMUNIDADES.map((c) => (
             <button
               key={c.id}
-              className="chip"
-              aria-pressed={clienteId === c.id}
+              className="tab"
+              role="tab"
+              aria-selected={clienteId === c.id}
               onClick={() => {
                 setClienteId(c.id);
                 if (preset === "plan") setPreset("28d"); // el plan de Froneri empieza en mayo: para un cliente, lo útil es lo reciente
@@ -186,6 +187,8 @@ export default function CuentasView({ session }: { session: Session }) {
       {!cliente && data?.ejecucion && <MetasCard lineas={data.ejecucion.lineas} periodo={data.periodo} inicio={data.presupuesto?.inicio} />}
 
       {!cliente && data?.presupuesto && <GastosCard data={data} onCambio={cargar} />}
+
+      {cliente && data && !loading && <ClienteAnuncios cliente={cliente} desde={data.periodo.desde} hasta={data.periodo.hasta} />}
 
       {data && (
         <OrganicoCard
