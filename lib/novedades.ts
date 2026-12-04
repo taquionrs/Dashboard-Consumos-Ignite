@@ -42,6 +42,16 @@ export const AREA_LABEL: Record<NovedadArea, string> = {
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: "2026-12-04-cuentas-pestanas-anuncios",
+    fecha: "2026-12-04",
+    tipo: "mejora",
+    area: "finanzas",
+    titulo: "Cuentas: una pestaña por comunidad, con el resumen por anuncio",
+    detalle:
+      "En Cuentas, cada cuenta o comunidad (La Comunidad Podcast, El Enjambre, La Escapada, Cortado en Jarrito) tiene ahora su pestaña. Muestra el resumen de las métricas que vemos por anuncio (gasto, CTR, CPC, seguidores, costo por seguidor y más) y cuáles son sus mejores y peores anuncios.",
+    ruta: "/cuentas",
+  },
+  {
     id: "2026-12-03-cuentas-clientes-comunidades",
     fecha: "2026-12-03",
     tipo: "mejora",
