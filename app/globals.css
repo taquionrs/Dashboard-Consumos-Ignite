@@ -294,6 +294,16 @@ table.datatable { width: 100%; border-collapse: collapse; font-size: 12.5px; }
 table.datatable th { text-align: left; font-family: "Archivo", sans-serif; font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted); font-weight: 700; padding: 7px 10px; border-bottom: 1px solid var(--border-strong); position: sticky; top: 0; background: var(--surface); }
 table.datatable td { padding: 7px 10px; border-bottom: 1px solid var(--border); }
 table.datatable td.num, table.datatable th.num { text-align: right; }
+/* Resumen de métricas (Cuentas, pestañas de comunidad): cada dato en su casillero, etiqueta arriba y valor abajo. */
+.metric-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin: 6px 0 20px; }
+.metric-tile { border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; background: var(--surface); }
+.metric-tile .metric-label { font-family: "Archivo", sans-serif; font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted); font-weight: 700; }
+.metric-tile .metric-value { font-family: "Archivo", sans-serif; font-variant-numeric: tabular-nums; font-size: 21px; font-weight: 700; margin-top: 4px; }
+/* Ranking de anuncios: el nombre ocupa el ancho que sobra y parte las palabras largas; los números no se cortan. */
+table.ranking { table-layout: auto; }
+table.ranking td.nombre { width: 100%; min-width: 220px; overflow-wrap: anywhere; word-break: break-word; line-height: 1.35; }
+table.ranking td.num, table.ranking th.num { white-space: nowrap; }
+table.ranking td.pos { width: 28px; color: var(--text-muted); font-weight: 700; }
 .scroll-table { max-height: 260px; overflow-y: auto; border-radius: 8px; border: 1px solid var(--border); }
 .table-scroll-x { overflow-x: auto; }
 .table-scroll-x table.dense { min-width: 720px; }
