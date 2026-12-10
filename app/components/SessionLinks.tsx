@@ -6,7 +6,7 @@ const muted = { fontSize: 12.5, color: "var(--text-muted)" };
  * Encabezado: links a las otras secciones que el usuario tiene habilitadas
  * (Finanzas, Medios, Usuarios) y la cuenta con la que entró, con la salida.
  */
-export default function SessionLinks({ session, current }: { session: Session; current: "finanzas" | "medios" | "usuarios" | "equivalencias" | "cortes" | "cuentas" }) {
+export default function SessionLinks({ session, current }: { session: Session; current: "finanzas" | "medios" | "usuarios" | "equivalencias" | "cortes" | "cuentas" | "web" }) {
   const medios = PAGES.find((p) => MEDIOS_PAGES.includes(p.key) && session.pages.includes(p.key));
   return (
     <>
@@ -33,6 +33,11 @@ export default function SessionLinks({ session, current }: { session: Session; c
       {current !== "equivalencias" && session.pages.includes("finanzas") && (
         <a href={EQUIVALENCIAS_PATH} style={muted}>
           Equivalencias
+        </a>
+      )}
+      {current !== "web" && session.pages.includes("web") && (
+        <a href="/web/origen" style={muted}>
+          Web
         </a>
       )}
       {current !== "usuarios" && session.admin && (
