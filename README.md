@@ -6,6 +6,8 @@ Dashboard interno de Taquión para monitorear consumo de pauta publicitaria mult
 - **V1 (mock estático, sin backend):** [`SDD-TAQUION/mockups/dashboard-consumos.html`](../SDD-TAQUION/mockups/dashboard-consumos.html)
 - **Spec de producto:** [`SDD-TAQUION/specs/003-dashboard-consumos.md`](../SDD-TAQUION/specs/003-dashboard-consumos.md)
 
+> **Migración en curso:** Pulso suma la sección **Web** (tráfico de las landings: Resumen, Origen, Embudo, Eventos, Links, Tests A/B). Ver [`docs/reference/seccion-web.md`](./docs/reference/seccion-web.md).
+
 ## 📚 Documentación
 
 La documentación completa vive en [`docs/`](./docs/index.md), organizada por lo que necesites en el momento:
