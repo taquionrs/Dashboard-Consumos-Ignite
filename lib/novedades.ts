@@ -42,6 +42,16 @@ export const AREA_LABEL: Record<NovedadArea, string> = {
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: "2026-12-10-menu-configurable",
+    fecha: "2026-12-10",
+    tipo: "nuevo",
+    area: "general",
+    titulo: "Configuración del menú",
+    detalle:
+      "Ahora podés elegir qué enlaces ver arriba (Finanzas, Medios, Cuentas, Web…) con un interruptor, cambiarles el orden con ↑ ↓ y confirmar con Guardar o deshacer con Descartar. Lo que apagues no se borra ni cambia tus permisos. Con muchos enlaces, el menú se desplaza hacia el costado. Es una preferencia de tu navegador: no cambia el menú de tus compañeros.",
+    ruta: "/configuracion",
+  },
+  {
     id: "2026-12-04-instagram-seguidores-nuevos",
     fecha: "2026-12-04",
     tipo: "arreglo",

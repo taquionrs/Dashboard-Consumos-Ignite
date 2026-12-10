@@ -1,48 +1,41 @@
-import { CORTES_PATH, CUENTAS_PATH, EQUIVALENCIAS_PATH, MEDIOS_PAGES, PAGES, USERS_PATH, type Session } from "@/lib/access";
+"use client";
+
+import { useEffect, useState } from "react";
+import type { Session } from "@/lib/access";
+import { CONFIGURACION_PATH, EVENTO_MENU, leerPreferencia, opcionesDe, opcionesDelMenu, type MenuKey, type PreferenciaMenu } from "@/lib/menu";
 
 const muted = { fontSize: 12.5, color: "var(--text-muted)" };
 
 /**
  * Encabezado: links a las otras secciones que el usuario tiene habilitadas
- * (Finanzas, Medios, Usuarios) y la cuenta con la que entró, con la salida.
+ * (Finanzas, Medios, Cuentas, Web, Usuarios…) y la cuenta con la que entró, con la salida.
+ * Qué links se ven y en qué orden lo elige cada persona en /configuracion (lib/menu.ts):
+ * es una preferencia de este navegador. "Configuración" siempre se ve.
  */
-export default function SessionLinks({ session, current }: { session: Session; current: "finanzas" | "medios" | "usuarios" | "equivalencias" | "cortes" | "cuentas" | "web" }) {
-  const medios = PAGES.find((p) => MEDIOS_PAGES.includes(p.key) && session.pages.includes(p.key));
+export default function SessionLinks({ session, current }: { session: Session; current: MenuKey | "configuracion" }) {
+  // Primero se dibuja el orden de siempre (igual en el servidor y en el navegador) y recién después se aplica la preferencia.
+  const [pref, setPref] = useState<PreferenciaMenu | null>(null);
+  useEffect(() => {
+    const leer = () => setPref(leerPreferencia());
+    leer();
+    window.addEventListener("storage", leer);
+    window.addEventListener(EVENTO_MENU, leer);
+    return () => {
+      window.removeEventListener("storage", leer);
+      window.removeEventListener(EVENTO_MENU, leer);
+    };
+  }, []);
+  const links = opcionesDelMenu(opcionesDe(session), pref).filter((o) => o.key !== current);
   return (
     <>
-      {current !== "finanzas" && session.pages.includes("finanzas") && (
-        <a href="/" style={muted}>
-          Ver perfil Finanzas →
+      {links.map((o) => (
+        <a key={o.key} href={o.href} style={muted}>
+          {o.enlace}
         </a>
-      )}
-      {current !== "medios" && medios && (
-        <a href={medios.path} style={muted}>
-          Ver perfil Medios →
-        </a>
-      )}
-      {current !== "cuentas" && session.pages.includes("finanzas") && (
-        <a href={CUENTAS_PATH} style={muted}>
-          Cuentas
-        </a>
-      )}
-      {current !== "cortes" && session.pages.includes("finanzas") && (
-        <a href={CORTES_PATH} style={muted}>
-          Cortes
-        </a>
-      )}
-      {current !== "equivalencias" && session.pages.includes("finanzas") && (
-        <a href={EQUIVALENCIAS_PATH} style={muted}>
-          Equivalencias
-        </a>
-      )}
-      {current !== "web" && session.pages.includes("web") && (
-        <a href="/web/origen" style={muted}>
-          Web
-        </a>
-      )}
-      {current !== "usuarios" && session.admin && (
-        <a href={USERS_PATH} style={muted}>
-          Usuarios
+      ))}
+      {current !== "configuracion" && (
+        <a href={CONFIGURACION_PATH} style={muted}>
+          ⚙ Configuración
         </a>
       )}
       {session.email && (
