@@ -15,3 +15,22 @@ export type EventRow = {
   experiment?: string | null;
   variant?: string | null;
 };
+
+export type UtmStatus = "pending" | "active" | "paused" | "ended";
+export type UtmLink = {
+  id: string;
+  created_at: string;
+  landing: string;
+  placement: string;
+  source: string;
+  medium: string;
+  campaign: string;
+  content: string;
+  link: string;
+  status: UtmStatus;
+  start_date?: string | null;
+  end_date?: string | null;
+  owner?: string | null;
+  notes?: string | null;
+};
+export type NewUtmLink = Omit<UtmLink, "id" | "created_at" | "status"> & { status?: UtmStatus };
