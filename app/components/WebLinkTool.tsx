@@ -3,7 +3,7 @@ import "../web/links/links.css";
 import { Fragment, useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import type { UtmLink, UtmStatus } from "@/lib/web/types";
-import { LANDING_NETWORKS, META_CAMPAIGN, META_PARAMS, PRESETS, SOURCE_NAME, STATUS_UTM, aamm, buildLinkFromUrl, buildMetaLink, parseUrl, reviewOf, slugify } from "@/lib/web/utm";
+import { LANDING_NETWORKS, META_CAMPAIGN, PRESETS, SOURCE_NAME, STATUS_UTM, aamm, buildLinkFromUrl, buildMetaLink, parseUrl, reviewOf, slugify } from "@/lib/web/utm";
 import { actualizarLink, cargarPermanentes, eliminarLink, eliminarLinks, guardarLink } from "@/app/web/links/actions";
 
 type L = { slug: string; name: string; url: string };
@@ -125,7 +125,7 @@ export default function LinkTool({ landings, rows }: { landings: L[]; rows: UtmL
 
   const copiarYGuardar = async () => {
     if (!res || !parsed) return;
-    const texto = res.meta ? META_PARAMS : link;
+    const texto = link;   // siempre el link completo (destino + UTMs): también en Meta, donde va en “URL del sitio web”
     try { await navigator.clipboard.writeText(texto); setCopied("link"); } catch { setAviso({ ok: false, text: "No se pudo copiar: seleccioná el texto y copialo a mano." }); return; }
     setSaving(true);
     const r = await guardarLink({ url: parsed.toString(), placement: res.placement, source: res.source, medium: res.medium, campaign: res.campaign, content: res.content, owner, start_date: from || null, end_date: to || null, notes });
@@ -266,14 +266,14 @@ export default function LinkTool({ landings, rows }: { landings: L[]; rows: UtmL
                 </div>
                 {res.meta ? (
                   <>
-                    <p className="lt-url" style={{ marginBottom: 8 }}>{META_PARAMS}</p>
-                    <p className="muted small" style={{ margin: 0 }}>Pegalos en el anuncio, sección “Seguimiento”, campo “Parámetros de URL”. Destino: <code>{parsed?.toString()}</code></p>
+                    <p className="lt-url" style={{ marginBottom: 8 }}>{link}</p>
+                    <p className="muted small" style={{ margin: 0 }}>Pegá el link completo en el anuncio, en “URL del sitio web”. Meta reemplaza solo <code>{"{{campaign.name}}"}</code> y <code>{"{{ad.name}}"}</code> por los nombres de la campaña y del anuncio. No hace falta completar “Parámetros de URL”.</p>
                   </>
                 ) : <ColoredLink link={link} />}
                 {problems.length > 0 ? <div className="err" style={{ margin: "8px 0 0" }}>{problems.map((p) => <div key={p}>{p}</div>)}</div> : <p className="lt-ok" style={{ margin: "4px 0 0" }}>Cumple las reglas del Plan de UTMs. Se guarda en el historial al copiarlo.</p>}
               </div>
               <div className="lt-bubble-actions">
-                <button className="btn primary" type="button" disabled={saving || problems.length > 0} onClick={copiarYGuardar}>{copied === "link" ? "Copiado" : res.meta ? "Copiar parámetros" : "Copiar"}</button>
+                <button className="btn primary" type="button" disabled={saving || problems.length > 0} onClick={copiarYGuardar}>{copied === "link" ? "Copiado" : "Copiar"}</button>
               </div>
             </div>
             {aviso && <p className={`lt-msg ${aviso.ok ? "ok" : "bad"}`} style={{ margin: "8px 4px 0" }}>{aviso.text}</p>}
