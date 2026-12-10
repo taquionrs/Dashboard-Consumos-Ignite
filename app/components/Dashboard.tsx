@@ -245,6 +245,9 @@ export default function Dashboard({ session }: { session: Session }) {
     return onlyActive ? data.clients.filter((c) => c.spend8 > 0) : data.clients;
   }, [data, onlyActive]);
 
+  // Cuentas que Windsor devuelve pero que "Solo con actividad" oculta (gasto cero en el período): se listan aparte, en gris.
+  const sinActividad = useMemo(() => (data && onlyActive ? data.clients.filter((c) => !(c.spend8 > 0)) : []), [data, onlyActive]);
+
   const clientsIncluded = useMemo(() => {
     if (!data) return [];
     return clientKey === "all" ? visibleClients : visibleClients.filter((c) => c.key === clientKey);
@@ -543,6 +546,24 @@ export default function Dashboard({ session }: { session: Session }) {
               );
             })}
             {visibleClients.length === 0 && <div style={{ color: "var(--text-muted)", fontSize: 12.5, padding: "8px 10px" }}>Sin cuentas con actividad.</div>}
+            {sinActividad.length > 0 && (
+              <>
+                <div className="sin-actividad-titulo">Sin actividad en este período</div>
+                {sinActividad.map((c) => (
+                  <button
+                    key={c.key}
+                    className="client-row sin-actividad"
+                    title="Sin gasto en el período elegido. Tocá para apagar «Solo con actividad» y verla."
+                    onClick={() => {
+                      setOnlyActive(false);
+                      setClientKey(c.key);
+                    }}
+                  >
+                    {c.name}
+                  </button>
+                ))}
+              </>
+            )}
           </div>
         </div>
 
