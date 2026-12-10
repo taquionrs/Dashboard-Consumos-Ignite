@@ -1,5 +1,6 @@
 /* Tests A/B (migrado de Norte-KPI): estilos acotados a .web-tests. */
 .web-tests { --panel: var(--surface); --ink: var(--text-primary); --muted: var(--text-muted); --line: var(--border); --good: var(--delta-good-text); --good-soft: rgba(12,163,12,.14); --warn: #9a6200; --warn-soft: rgba(250,178,25,.18); --bad: var(--delta-bad-text); --bad-soft: rgba(208,59,59,.12); --accent-soft: var(--accent-fill); --radius: 8px; color: var(--ink); font-size: 14px; }
+.web-tests { max-width: 1280px; }
 .web-tests .muted { color: var(--muted); }
 .web-tests .small { font-size: 13px; }
 
@@ -276,3 +277,9 @@
   .web-tests .dest-prev li { display: grid; grid-template-columns: 56px 1fr; gap: 10px; align-items: center; }
   .web-tests .dest-prev .dest-thumb { width: 56px; height: 56px; }
 @media (max-width: 900px) { .dest-grid { grid-template-columns: 1fr; } .dest-side { position: static; } }
+
+/* Gráfico por día (Resumen): altura contenida y colores propios (visitantes azul, clics verde), como en Norte-KPI. */
+.web-tests .chart, .web-tests .legend { --accent: #3b3bf0; --good: #16794a; }
+.web-tests .chart { width: 100%; max-width: 1100px; height: auto; display: block; }
+.web-tests .legend { display: flex; gap: 16px; margin-top: 8px; font-size: 12.5px; color: var(--muted); }
+.web-tests .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
