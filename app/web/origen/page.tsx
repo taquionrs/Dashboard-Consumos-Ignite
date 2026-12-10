@@ -1,6 +1,7 @@
 import { headers } from "next/headers";
 import { readSession } from "@/lib/access";
 import { PageHeader } from "../../components/PageChrome";
+import WebSubnav from "../../components/WebSubnav";
 import { PAGINAS_WEB, nombreDePagina } from "@/lib/web/catalog";
 import { byCountry, bySource, pct } from "@/lib/web/metrics";
 import { parseWebParams, type WebParams } from "@/lib/web/range";
@@ -25,6 +26,7 @@ export default async function OrigenPage({ searchParams }: { searchParams: WebPa
   return (
     <>
       <PageHeader title="Pulso Ignite — Web" sub={`Origen del tráfico · ${landing ? nombreDePagina(landing) : "todas las páginas"} · últimos ${days} días`} session={session} current="web" />
+      <WebSubnav current="/web/origen" />
       <main style={{ padding: "20px 28px" }}>
         <form method="get" style={{ display: "flex", gap: 10, marginBottom: 18, flexWrap: "wrap" }}>
           <select name="landing" defaultValue={landing ?? ""} aria-label="Página">
