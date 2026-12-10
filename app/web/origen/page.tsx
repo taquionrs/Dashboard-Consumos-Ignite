@@ -3,7 +3,8 @@ import { readSession } from "@/lib/access";
 import { PageHeader } from "../../components/PageChrome";
 import WebSubnav from "../../components/WebSubnav";
 import { PAGINAS_WEB, nombreDePagina } from "@/lib/web/catalog";
-import { byCountry, bySource, pct } from "@/lib/web/metrics";
+import { byCountry, bySource } from "@/lib/web/metrics";
+import { pct } from "@/lib/web/stats";
 import { parseWebParams, type WebParams } from "@/lib/web/range";
 import { fetchEventos } from "@/lib/web/store";
 
