@@ -8,7 +8,7 @@
 // Páginas y permisos
 // ---------------------------------------------------------------------------
 
-export type PageKey = "finanzas" | "campanas" | "anuncios" | "comparacion" | "alertas";
+export type PageKey = "finanzas" | "campanas" | "anuncios" | "comparacion" | "alertas" | "web";
 
 export interface PageDef {
   key: PageKey;
@@ -26,6 +26,7 @@ export const PAGES: PageDef[] = [
   { key: "anuncios", label: "Medios · Anuncios", path: "/medios/anuncios", apis: ["/api/ads"] },
   { key: "comparacion", label: "Medios · Comparación", path: "/medios/comparacion", apis: ["/api/platform-comparison"] },
   { key: "alertas", label: "Medios · Alertas", path: "/medios/alertas", apis: ["/api/alerts"] },
+  { key: "web", label: "Web · Origen del tráfico", path: "/web", apis: ["/api/web"] },
 ];
 export const PAGE_KEYS = PAGES.map((p) => p.key);
 export const MEDIOS_PAGES: PageKey[] = ["campanas", "anuncios", "comparacion", "alertas"];
@@ -84,6 +85,7 @@ export function requiredAccess(pathname: string): PageKey | "admin" | "any" | "d
   if (underPath(pathname, EQUIVALENCIAS_PATH) || underPath(pathname, EQUIVALENCIAS_API)) return "finanzas";
   if (underPath(pathname, CORTES_PATH) || underPath(pathname, CORTES_API)) return "finanzas";
   if (underPath(pathname, CUENTAS_PATH) || underPath(pathname, CUENTAS_API)) return "finanzas";
+  if (underPath(pathname, "/web") || underPath(pathname, "/api/web")) return "web";
   if (underPath(pathname, USERS_PATH) || underPath(pathname, USERS_API)) return "admin";
   return pathname.startsWith("/api/") ? "deny" : "any";
 }
