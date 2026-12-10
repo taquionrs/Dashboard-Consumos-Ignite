@@ -3,6 +3,7 @@ const TABS = [
   { href: "/web/origen", label: "Origen del tráfico" },
   { href: "/web/eventos", label: "Eventos en vivo" },
   { href: "/web/links", label: "Generador de links" },
+  { href: "/web/tests", label: "Tests A/B" },
 ];
 
 export default function WebSubnav({ current }: { current: string }) {
