@@ -576,3 +576,32 @@ footer.foot code { background: var(--surface-2); padding: 1px 5px; border-radius
 .help-box { margin: 4px 0 6px; padding: 8px 10px; border-radius: 6px; background: var(--surface-2); font-size: 11.5px; line-height: 1.45; color: var(--text-secondary); }
 .help-box b { display: block; margin-bottom: 4px; color: var(--text-primary); }
 .help-box div + div { margin-top: 4px; }
+
+/* Menú del encabezado con scroll propio (en vez de partirse en varias filas) */
+.menu-scroll { display: flex; gap: 14px; flex-wrap: nowrap; white-space: nowrap; overflow-x: auto; max-width: min(100%, 760px); padding-bottom: 2px; scrollbar-width: thin; }
+.menu-scroll > :first-child { margin-left: auto; }
+.menu-scroll > * { flex-shrink: 0; }
+
+/* Pantalla /configuracion (menú configurable) */
+.menu-cfg-card { max-width: 760px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 20px 22px; }
+.menu-cfg-card h2 { font-size: 16px; font-weight: 800; }
+.menu-cfg-card .hint { margin-top: 6px; font-size: 13px; color: var(--text-secondary); line-height: 1.5; }
+.menu-cfg { list-style: none; margin: 14px 0; padding: 0; display: grid; gap: 8px; }
+.menu-cfg li { display: flex; align-items: center; gap: 14px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); }
+.menu-cfg li.oculta .menu-cfg-txt { opacity: .5; }
+.menu-cfg-txt { flex: 1; min-width: 0; }
+.menu-cfg-txt b { font-size: 14px; }
+.menu-cfg-txt div { margin-top: 2px; font-size: 12.5px; color: var(--text-muted); }
+.menu-cfg-mover { display: flex; gap: 4px; }
+.menu-cfg-barra { position: sticky; bottom: 0; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 12px 0 2px; background: var(--surface); border-top: 1px solid var(--border); }
+.menu-cfg-estado { font-size: 12.5px; color: var(--text-muted); }
+.menu-cfg-estado.aviso { color: var(--status-warning); font-weight: 600; }
+.menu-cfg-estado.ok { color: var(--status-good); font-weight: 600; }
+.sw { position: relative; display: inline-block; width: 38px; height: 22px; flex: none; }
+.sw input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.sw-pista { position: absolute; inset: 0; border-radius: 999px; background: var(--border-strong); transition: background .15s; pointer-events: none; }
+.sw-pista::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .15s; }
+.sw input:checked + .sw-pista { background: var(--accent); }
+.sw input:checked + .sw-pista::after { transform: translateX(16px); }
+.sw input:focus-visible + .sw-pista { outline: 2px solid var(--accent); outline-offset: 2px; }
+.btn.mini { padding: 3px 8px; font-size: 12px; }

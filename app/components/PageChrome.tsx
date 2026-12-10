@@ -12,7 +12,7 @@ import type { PageKey, Session } from "@/lib/access";
  * (sesión que arma middleware.ts; ver lib/access.ts).
  */
 
-export function PageHeader({ title, sub, session, current, extra }: { title: string; sub: string; session: Session; current: "finanzas" | "medios" | "usuarios" | "equivalencias" | "cortes" | "cuentas" | "web"; extra?: ReactNode }) {
+export function PageHeader({ title, sub, session, current, extra }: { title: string; sub: string; session: Session; current: "finanzas" | "medios" | "usuarios" | "equivalencias" | "cortes" | "cuentas" | "web" | "configuracion"; extra?: ReactNode }) {
   return (
     <header className="top">
       <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
@@ -23,10 +23,11 @@ export function PageHeader({ title, sub, session, current, extra }: { title: str
           <div className="sub">{sub}</div>
         </div>
       </div>
-      <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-        <div style={{ textAlign: "right" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 16, minWidth: 0, maxWidth: "100%" }}>
+        <div style={{ textAlign: "right", minWidth: 0 }}>
           {extra}
-          <div style={{ display: "flex", gap: 14, justifyContent: "flex-end", flexWrap: "wrap" }}>
+          {/* Con muchos links el menú se desplaza hacia el costado en vez de partirse en varias filas (ver .menu-scroll). */}
+          <div className="menu-scroll">
             <SessionLinks session={session} current={current} />
           </div>
         </div>
