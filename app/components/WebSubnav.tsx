@@ -1,5 +1,6 @@
-/** Pestañas de la sección Web (por ahora: Origen y Eventos en vivo; luego Links, Tests A/B y Resumen). */
+/** Pestañas de la sección Web. */
 const TABS = [
+  { href: "/web/resumen", label: "Resumen" },
   { href: "/web/origen", label: "Origen del tráfico" },
   { href: "/web/eventos", label: "Eventos en vivo" },
   { href: "/web/links", label: "Generador de links" },
