@@ -757,6 +757,21 @@ const palabrasDe = (t: string) =>
 const nPct = (a: number | null, b: number | null) => (a === null || b === null || b === 0 ? "—" : fmtPct((a / b) * 100));
 const dato = (n: number | null) => (n === null ? "—" : fmtNum(n));
 
+/** Porcentaje del orgánico sobre el total (orgánico + pauta), con una barra que lo muestra de un vistazo. */
+function ShareBar({ parte, otra }: { parte: number | null; otra: number }) {
+  if (parte === null) return <>—</>;
+  const total = parte + otra;
+  const pct = total > 0 ? (parte / total) * 100 : 0;
+  return (
+    <span className="org-share" title={`Orgánico ${fmtNum(parte)} · Pauta ${fmtNum(otra)}`}>
+      <span className="org-share-bar" aria-hidden="true">
+        <i style={{ width: `${pct}%` }} />
+      </span>
+      <b>{nPct(parte, total)}</b>
+    </span>
+  );
+}
+
 /** Orgánico de Instagram y Facebook del mismo período, para ver pauta y orgánico juntos. Datos: /api/cuentas/organico. */
 function OrganicoCard({ desde, hasta, cliente, cuentaPaga, paga }: { desde: string; hasta: string; cliente: ClienteComunidad | null; cuentaPaga: string; paga: { gasto: number; impresiones: number; alcance: number } | null }) {
   const [d, setD] = useState<OrganicoRespuesta | null>(null);
@@ -830,15 +845,17 @@ function OrganicoCard({ desde, hasta, cliente, cuentaPaga, paga }: { desde: stri
         ["Publicaciones", fmtNum(cuenta.posts)],
       ];
   const posts = (d?.posts ?? []).filter((p) => cuenta && p.plataforma === cuenta.plataforma && p.accountId === cuenta.accountId).slice(0, 10);
+  const maxInter = posts.reduce((m, p) => Math.max(m, p.interacciones ?? 0), 0);
 
   return (
     <section className="card">
       <div className="card-head">
         <div>
           <h2>Orgánico: Instagram, Facebook, TikTok y YouTube</h2>
-          <div className="card-sub">
-            Lo que pasó sin pauta en el mismo período, para verlo junto a la pauta. Se actualiza cada 5 minutos; Meta consolida el alcance y las vistas con hasta un día de demora.
-            {d?.actualizadoEn ? ` Última consulta: ${fmtDateTime(d.actualizadoEn)}` : ""}
+          <div className="card-sub">Lo que pasó sin pauta en el mismo período, para verlo junto a la pauta.</div>
+          <div className="org-meta">
+            Se actualiza cada 5 minutos. Meta consolida el alcance y las vistas con hasta un día de demora.
+            {d?.actualizadoEn ? <b> Última consulta: {fmtDateTime(d.actualizadoEn)}</b> : null}
           </div>
         </div>
         <button className="btn" disabled={loading} onClick={cargar}>
@@ -884,30 +901,45 @@ function OrganicoCard({ desde, hasta, cliente, cuentaPaga, paga }: { desde: stri
 
       {d && cuenta && (
         <>
-          <label style={{ fontSize: 12.5 }}>
-            Cuenta{" "}
-            <select value={clave ?? ""} onChange={(e) => setElegida(e.target.value)}>
-              {visibles.map((c) => (
-                <option key={c.plataforma + c.accountId} value={c.plataforma + ":" + c.accountId}>
-                  {RED[c.plataforma]} · {c.nombre}
-                </option>
-              ))}
-            </select>
-          </label>
+          {visibles.length > 1 && visibles.length <= 8 ? (
+            <div className="org-cuentas" role="group" aria-label="Cuenta orgánica">
+              {visibles.map((c) => {
+                const k = c.plataforma + ":" + c.accountId;
+                return (
+                  <button key={k} type="button" className="chip" aria-pressed={k === clave} onClick={() => setElegida(k)}>
+                    <b>{RED[c.plataforma]}</b> · {c.nombre}
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            <label style={{ fontSize: 12.5 }}>
+              Cuenta{" "}
+              <select value={clave ?? ""} onChange={(e) => setElegida(e.target.value)}>
+                {visibles.map((c) => (
+                  <option key={c.plataforma + c.accountId} value={c.plataforma + ":" + c.accountId}>
+                    {RED[c.plataforma]} · {c.nombre}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
 
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: 12, margin: "14px 0 8px" }}>
+          <div className="org-seccion">Alcance y pauta</div>
+          <div className="metric-grid org-grid">
             {principales.map(([t, v]) => (
-              <div key={t} className="stat-chip">
-                <div className="stat-label">{t}</div>
-                <div style={{ fontSize: 20, fontWeight: 700 }}>{v}</div>
+              <div key={t} className="metric-tile">
+                <div className="metric-label">{t}</div>
+                <div className="metric-value">{v}</div>
               </div>
             ))}
           </div>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 12, margin: "0 0 14px" }}>
+          <div className="org-seccion">Interacción</div>
+          <div className="metric-grid org-grid org-grid-chica">
             {otras.map(([t, v]) => (
-              <div key={t} className="stat-chip">
-                <div className="stat-label">{t}</div>
-                <div style={{ fontSize: 15, fontWeight: 600 }}>{v}</div>
+              <div key={t} className="metric-tile">
+                <div className="metric-label">{t}</div>
+                <div className="metric-value">{v}</div>
               </div>
             ))}
           </div>
@@ -928,13 +960,17 @@ function OrganicoCard({ desde, hasta, cliente, cuentaPaga, paga }: { desde: stri
                     <td>Alcance</td>
                     <td className="num">{fmtNum(paga.alcance)}</td>
                     <td className="num">{dato(cuenta.alcance)}</td>
-                    <td className="num">{cuenta.alcance === null ? "—" : nPct(cuenta.alcance, cuenta.alcance + paga.alcance)}</td>
+                    <td className="num">
+                      <ShareBar parte={cuenta.alcance} otra={paga.alcance} />
+                    </td>
                   </tr>
                   <tr>
                     <td>Impresiones / vistas</td>
                     <td className="num">{fmtNum(paga.impresiones)}</td>
                     <td className="num">{dato(cuenta.vistas)}</td>
-                    <td className="num">{cuenta.vistas === null ? "—" : nPct(cuenta.vistas, cuenta.vistas + paga.impresiones)}</td>
+                    <td className="num">
+                      <ShareBar parte={cuenta.vistas} otra={paga.impresiones} />
+                    </td>
                   </tr>
                 </tbody>
               </table>
@@ -946,9 +982,10 @@ function OrganicoCard({ desde, hasta, cliente, cuentaPaga, paga }: { desde: stri
 
           {posts.length > 0 && (
             <div className="table-scroll-x">
-              <table className="datatable">
+              <table className="datatable org-posts">
                 <thead>
                   <tr>
+                    <th className="pos">#</th>
                     <th>Publicación</th>
                     <th>Fecha</th>
                     <th>Tipo</th>
@@ -962,11 +999,12 @@ function OrganicoCard({ desde, hasta, cliente, cuentaPaga, paga }: { desde: stri
                   </tr>
                 </thead>
                 <tbody>
-                  {posts.map((p) => (
-                    <tr key={p.plataforma + p.id}>
-                      <td style={{ maxWidth: 320 }}>
+                  {posts.map((p, i) => (
+                    <tr key={p.plataforma + p.id} className={i === 0 ? "top" : undefined}>
+                      <td className="pos">{i + 1}</td>
+                      <td className="texto">
                         {p.url ? (
-                          <a href={p.url} target="_blank" rel="noopener noreferrer">
+                          <a href={p.url} target="_blank" rel="noopener noreferrer" title={p.texto || undefined}>
                             {p.texto || "(sin texto)"}
                           </a>
                         ) : (
@@ -974,15 +1012,20 @@ function OrganicoCard({ desde, hasta, cliente, cuentaPaga, paga }: { desde: stri
                         )}
                       </td>
                       <td style={{ whiteSpace: "nowrap" }}>{p.fecha ? fmtDay(p.fecha) : "—"}</td>
-                      <td style={muted}>{p.tipo}</td>
+                      <td>{p.tipo ? <span className="org-tipo">{p.tipo}</span> : "—"}</td>
                       <td className="num">{dato(p.alcance)}</td>
                       <td className="num">{dato(p.vistas)}</td>
                       <td className="num">{dato(p.likes)}</td>
                       <td className="num">{dato(p.comentarios)}</td>
                       <td className="num">{dato(p.guardados)}</td>
                       <td className="num">{dato(p.compartidos)}</td>
-                      <td className="num">
+                      <td className="num inter">
                         <b>{dato(p.interacciones)}</b>
+                        {p.interacciones !== null && maxInter > 0 && (
+                          <span className="org-barra" aria-hidden="true">
+                            <i style={{ width: `${Math.max(3, Math.round((p.interacciones / maxInter) * 100))}%` }} />
+                          </span>
+                        )}
                       </td>
                     </tr>
                   ))}

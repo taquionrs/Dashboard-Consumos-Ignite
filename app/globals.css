@@ -299,6 +299,30 @@ table.datatable td.num, table.datatable th.num { text-align: right; }
 .metric-tile { border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; background: var(--surface); }
 .metric-tile .metric-label { font-family: "Archivo", sans-serif; font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted); font-weight: 700; }
 .metric-tile .metric-value { font-family: "Archivo", sans-serif; font-variant-numeric: tabular-nums; font-size: 21px; font-weight: 700; margin-top: 4px; }
+/* Orgánico (Cuentas): cuentas como chips, métricas por secciones, barras de proporción y tabla de publicaciones con jerarquía. */
+.org-meta { color: var(--text-muted); font-size: 11.5px; margin-top: 4px; }
+.org-meta b { font-weight: 600; color: var(--text-secondary); white-space: nowrap; }
+.org-cuentas { display: flex; flex-wrap: wrap; gap: 8px; margin: 2px 0 4px; }
+.org-cuentas .chip { font-size: 12.5px; padding: 6px 12px; }
+.org-seccion { font-family: "Archivo", sans-serif; font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; font-weight: 700; color: var(--text-muted); margin: 16px 0 6px; }
+.metric-grid.org-grid { margin: 0 0 4px; }
+.metric-grid.org-grid-chica { grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); margin-bottom: 20px; }
+.org-grid-chica .metric-tile { padding: 9px 12px; background: var(--surface-2); border-color: transparent; }
+.org-grid-chica .metric-value { font-size: 16px; margin-top: 2px; }
+.org-share { display: inline-flex; align-items: center; justify-content: flex-end; gap: 10px; min-width: 150px; }
+.org-share-bar { flex: 1; max-width: 110px; height: 8px; border-radius: 4px; background: var(--surface-2); overflow: hidden; border: 1px solid var(--border); }
+.org-share-bar i { display: block; height: 100%; background: var(--accent); }
+table.org-posts { table-layout: auto; margin-top: 4px; }
+table.org-posts td.pos, table.org-posts th.pos { width: 28px; color: var(--text-muted); font-weight: 700; text-align: center; padding-left: 4px; padding-right: 4px; }
+table.org-posts td.texto { min-width: 260px; max-width: 360px; }
+table.org-posts td.texto a { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.35; }
+table.org-posts td.num { white-space: nowrap; font-variant-numeric: tabular-nums; }
+table.org-posts tbody tr:hover td { background: var(--surface-2); }
+table.org-posts tr.top td { background: color-mix(in srgb, var(--accent) 7%, transparent); }
+table.org-posts td.inter { min-width: 96px; }
+.org-tipo { display: inline-block; font-size: 10.5px; font-weight: 600; letter-spacing: .03em; text-transform: uppercase; color: var(--text-secondary); background: var(--surface-2); border-radius: 999px; padding: 2px 8px; }
+.org-barra { display: block; height: 4px; border-radius: 2px; background: var(--surface-2); margin-top: 4px; overflow: hidden; }
+.org-barra i { display: block; height: 100%; background: var(--accent); border-radius: 2px; }
 /* Ranking de anuncios: el nombre ocupa el ancho que sobra y parte las palabras largas; los números no se cortan. */
 table.ranking { table-layout: auto; }
 table.ranking td.nombre { width: 100%; min-width: 220px; overflow-wrap: anywhere; word-break: break-word; line-height: 1.35; }
