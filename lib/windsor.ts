@@ -318,6 +318,37 @@ async function discoverPlatformAccounts(
 }
 
 /**
+ * Cuentas conectadas en Windsor para UNA plataforma, tengan o no gasto (endpoint de cuentas conectadas: solo metadata).
+ * Sirve para que Medios muestre, aparte, las cuentas que Windsor ya tiene pero todavía no tienen campañas con actividad.
+ * Nunca tira: si falla, devuelve la lista vacía y el motivo en `warning`.
+ */
+export async function fetchConnectedAccounts(platformKey: PlatformKey): Promise<{ accounts: { accountId: string; accountName: string }[]; warning?: string }> {
+  const source = PLATFORM_SOURCES.find((s) => s.platformKey === platformKey);
+  if (!source || !process.env.WINDSOR_API_KEY) return { accounts: [] };
+  try {
+    const res = await fetch(
+      `https://onboard.windsor.ai/api/common/ds-accounts?datasource=${source.connector}&api_key=${process.env.WINDSOR_API_KEY}`,
+      { cache: "no-store", signal: AbortSignal.timeout(15000) }
+    );
+    if (!res.ok) return { accounts: [], warning: `Windsor.ai (${source.label}): la lista de cuentas conectadas devolvió HTTP ${res.status}.` };
+    const json = await res.json();
+    const list = Array.isArray(json) ? json : json?.data ?? json?.accounts;
+    if (!Array.isArray(list)) return { accounts: [], warning: `Windsor.ai (${source.label}): la lista de cuentas conectadas respondió con una forma inesperada.` };
+    const seen = new Set<string>();
+    const accounts: { accountId: string; accountName: string }[] = [];
+    for (const acc of list) {
+      const accountId = String(acc.account_id ?? acc.id ?? "");
+      if (!accountId || seen.has(accountId)) continue;
+      seen.add(accountId);
+      accounts.push({ accountId, accountName: String(acc.account_name ?? acc.name ?? accountId) });
+    }
+    return { accounts };
+  } catch (err: any) {
+    return { accounts: [], warning: `Windsor.ai (${source.label}): no se pudo leer la lista de cuentas conectadas. Detalle: ${err?.message || err}` };
+  }
+}
+
+/**
  * Trae el gasto real de **todas** las cuentas conectadas en Windsor.ai, para
  * cada plataforma en `PLATFORM_SOURCES` (hoy: Google Ads, Meta Ads). Cada
  * cuenta real se agrega como una fila propia — sin necesidad de mapeo

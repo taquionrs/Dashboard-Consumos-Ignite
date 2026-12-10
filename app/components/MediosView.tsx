@@ -8,6 +8,7 @@ import DateRangeMenu from "./DateRangeMenu";
 import { useDateSelection } from "@/lib/dateSelection";
 import { usePlatformSelection } from "@/lib/usePlatformSelection";
 import { useEffect, useState } from "react";
+import { normAccountId } from "@/lib/matchKeys";
 import type { CampaignRow, CampaignsResponse, PlatformKey } from "@/lib/types";
 
 const PLATFORMS: { key: PlatformKey; label: string; varName: string }[] = [
@@ -213,6 +214,19 @@ export default function MediosView({ session }: { session: Session }) {
     if (!accountMap.has(c.accountId)) accountMap.set(c.accountId, c.accountName);
   });
   const accounts = [...accountMap.entries()].map(([accountId, accountName]) => ({ accountId, accountName }));
+  // Cuentas que Windsor tiene conectadas pero que no aparecen arriba (sin campañas, o sin gasto con "Solo con actividad"): se listan
+  // aparte, en gris, para que se vea que Pulso las encuentra y que lo único que falta es actividad.
+  const idsEnLista = new Set(accounts.map((a) => normAccountId(a.accountId)));
+  const sinActividad: { accountId: string; accountName: string }[] = [];
+  enabledKeys.forEach((k) => {
+    for (const a of dataByPlatform[k]?.connectedAccounts ?? []) {
+      const id = normAccountId(a.accountId);
+      if (id && !idsEnLista.has(id)) {
+        idsEnLista.add(id);
+        sinActividad.push(a);
+      }
+    }
+  });
 
   const campaignsIncluded = accountKey === "all" ? visibleCampaigns : visibleCampaigns.filter((c) => c.accountId === accountKey);
 
@@ -291,6 +305,16 @@ export default function MediosView({ session }: { session: Session }) {
             ))}
             {accounts.length === 0 && (
               <div style={{ color: "var(--text-muted)", fontSize: 12.5, padding: "8px 10px" }}>Sin cuentas con actividad.</div>
+            )}
+            {sinActividad.length > 0 && (
+              <>
+                <div className="sin-actividad-titulo">Conectadas en Windsor, sin actividad en este período</div>
+                {sinActividad.map((a) => (
+                  <div key={a.accountId} className="client-row sin-actividad" title="Windsor tiene esta cuenta, pero no devolvió campañas con gasto para el período elegido.">
+                    {a.accountName}
+                  </div>
+                ))}
+              </>
             )}
           </div>
         </div>
