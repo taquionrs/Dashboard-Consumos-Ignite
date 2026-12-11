@@ -60,6 +60,14 @@ const CUENTAS_API = "/api/cuentas";
  * queda abierto por estar bajo /api/cron/.
  */
 export const CRON_PATHS = ["/api/cron/notify", "/api/cron/calentar"];
+
+/**
+ * Links para clientes (ver lib/compartirCore.ts): la pantalla /compartido/<código> y su ruta de datos /api/compartido/<código>/creatividades
+ * se abren SIN login. Es lo único de Pulso abierto a personas de afuera, y por eso la lista es corta y exacta: cada una valida el código
+ * contra los links activos y solo devuelve lo del alcance de ese link. Nada más cuelga de estos prefijos.
+ */
+export const PUBLIC_SHARE_PREFIXES = ["/compartido", "/api/compartido"];
+export const isPublicShare = (pathname: string) => PUBLIC_SHARE_PREFIXES.some((base) => pathname.startsWith(base + "/"));
 /** Login, vuelta del login y salida: tienen que poder abrirse sin sesión. */
 export const AUTH_PREFIX = "/auth/";
 

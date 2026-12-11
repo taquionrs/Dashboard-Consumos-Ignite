@@ -8,6 +8,7 @@ import {
   devSession,
   homePath,
   htmlPage,
+  isPublicShare,
   PAGES_HEADER,
   readAuthSettings,
   requiredAccess,
@@ -39,6 +40,8 @@ const LOGOUT_LINK = { href: "/auth/logout", label: "Cerrar sesión y entrar con 
 export async function middleware(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
   if (CRON_PATHS.includes(pathname)) return NextResponse.next();
+  // Links para clientes: sin login, cada ruta valida su propio código (ver isPublicShare en lib/access.ts).
+  if (isPublicShare(pathname)) return NextResponse.next();
   const isApi = pathname.startsWith("/api/");
 
   // Un solo dominio: la cookie de sesión vive en él y es el que figura como
