@@ -198,7 +198,6 @@ export default function CuentasView({ session }: { session: Session }) {
           rangeQs={new URLSearchParams({ range: "custom", from: data.periodo.desde, to: data.periodo.hasta }).toString()}
           cliente={cliente?.id ?? null}
           cuenta={cliente ? null : data.cuenta}
-          cargarAlAbrir={data.periodo.dias <= 62}
         />
       )}
 
