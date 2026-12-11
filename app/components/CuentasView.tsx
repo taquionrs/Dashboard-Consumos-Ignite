@@ -5,6 +5,7 @@ import { CLIENTES_COMUNIDADES, clientePorId, organicaEsDeCliente, type ClienteCo
 import ClienteAnuncios from "./ClienteAnuncios";
 import CreatividadesCard from "./CreatividadesCard";
 import CompartirCard from "./CompartirCard";
+import RegistroLinksCard from "./RegistroLinksCard";
 import { PageHeader } from "./PageChrome";
 import { ErrorPanel, LoadingPanel } from "./StatusUI";
 import { fetchJson } from "@/lib/clientFetch";
@@ -60,6 +61,7 @@ const MOSTRAR_PLANILLAS_FRONERI = false;
 
 export default function CuentasView({ session }: { session: Session }) {
   // «Este mes» por defecto: con «Todo el plan» la carga tarda mucho y TikTok suele fallar, un error que el equipo y los clientes no tienen por qué ver.
+  const [versionLinks, setVersionLinks] = useState(0);
   const [preset, setPreset] = useState("month");
   const [desde, setDesde] = useState("");
   const [hasta, setHasta] = useState("");
@@ -221,8 +223,11 @@ export default function CuentasView({ session }: { session: Session }) {
           tipo={cliente ? "cliente" : "cuenta"}
           id={cliente ? cliente.id : String(data.cuenta)}
           etiqueta={cliente ? cliente.nombre : (data.cuentas?.find((c) => c.accountId === data.cuenta)?.accountName ?? "este cliente")}
+          onCambio={() => setVersionLinks((v) => v + 1)}
         />
       )}
+
+      {data && !loading && <RegistroLinksCard version={versionLinks} />}
 
       {data && (
         <OrganicoCard

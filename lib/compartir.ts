@@ -64,6 +64,16 @@ export async function linksDe(alcance: Alcance): Promise<LinkCompartido[]> {
     .sort((a, b) => b.creadoEl.localeCompare(a.creadoEl));
 }
 
+/** Todos los links activos (de todos los clientes y cuentas), del más nuevo al más viejo. Es el registro que se ve en Cuentas. */
+export async function todosLosLinks(): Promise<LinkCompartido[]> {
+  if (!readStoreConfig()) return [];
+  const [tokens] = await pipeline([["SMEMBERS", K.todos]]);
+  const lista = (Array.isArray(tokens) ? tokens : []).filter(tokenValido);
+  if (lista.length === 0) return [];
+  const raws = await pipeline(lista.map((t) => ["GET", K.link(t)] as Cmd));
+  return raws.map(parse).filter((l): l is LinkCompartido => !!l).sort((a, b) => b.creadoEl.localeCompare(a.creadoEl));
+}
+
 export async function crearLink(alcance: Alcance, etiqueta: string, actor: string): Promise<LinkCompartido> {
   const activos = await linksDe(alcance);
   if (activos.length >= MAX_LINKS_POR_ALCANCE) {
