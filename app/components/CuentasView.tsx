@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { CLIENTES_COMUNIDADES, clientePorId, organicaEsDeCliente, type ClienteComunidad } from "@/lib/clientesComunidades";
 import ClienteAnuncios from "./ClienteAnuncios";
+import CreatividadesCard from "./CreatividadesCard";
 import { PageHeader } from "./PageChrome";
 import { ErrorPanel, LoadingPanel } from "./StatusUI";
 import { fetchJson } from "@/lib/clientFetch";
@@ -189,6 +190,16 @@ export default function CuentasView({ session }: { session: Session }) {
       {!cliente && data?.presupuesto && <GastosCard data={data} onCambio={cargar} />}
 
       {cliente && data && !loading && <ClienteAnuncios cliente={cliente} desde={data.periodo.desde} hasta={data.periodo.hasta} />}
+
+      {data && !loading && (
+        <CreatividadesCard
+          ruta="/api/cuentas/creatividades"
+          rangeQs={new URLSearchParams({ range: "custom", from: data.periodo.desde, to: data.periodo.hasta }).toString()}
+          cliente={cliente?.id ?? null}
+          cuenta={cliente ? null : data.cuenta}
+          cargarAlAbrir={data.periodo.dias <= 62}
+        />
+      )}
 
       {data && (
         <OrganicoCard

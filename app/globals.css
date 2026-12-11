@@ -326,6 +326,28 @@ table.org-posts td.inter { min-width: 96px; }
 .org-tipo { display: inline-block; font-size: 10.5px; font-weight: 600; letter-spacing: .03em; text-transform: uppercase; color: var(--text-secondary); background: var(--surface-2); border-radius: 999px; padding: 2px 8px; }
 .org-barra { display: block; height: 4px; border-radius: 2px; background: var(--surface-2); margin-top: 4px; overflow: hidden; }
 .org-barra i { display: block; height: 100%; background: var(--accent); border-radius: 2px; }
+/* Análisis de creatividades (Cuentas y Medios → Anuncios): miniatura, conjunto y métricas con una columna de color por métrica. */
+table.crea-table { table-layout: auto; }
+table.crea-table td { vertical-align: middle; }
+table.crea-table .crea-th-img { width: 92px; }
+table.crea-table td.crea-img { width: 92px; padding: 6px 10px; }
+table.crea-table td.crea-img img { display: block; width: 76px; height: 76px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-2); }
+table.crea-table .crea-sin-img { display: flex; align-items: center; justify-content: center; width: 76px; height: 76px; border-radius: 8px; border: 1px dashed var(--border-strong); color: var(--text-muted); font-size: 10.5px; text-align: center; }
+table.crea-table td.crea-nombre { min-width: 200px; max-width: 280px; overflow-wrap: anywhere; line-height: 1.3; }
+table.crea-table .crea-sub { color: var(--text-muted); font-size: 11px; margin-top: 2px; }
+table.crea-table td.crea-conjunto { min-width: 150px; max-width: 220px; overflow-wrap: anywhere; line-height: 1.3; }
+table.crea-table td.num, table.crea-table th.num { white-space: nowrap; font-variant-numeric: tabular-nums; }
+table.crea-table tfoot td { border-top: 2px solid var(--border-strong); border-bottom: none; padding-top: 10px; }
+.crea-orden { all: unset; cursor: pointer; font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; }
+.crea-orden:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
+.t-gasto { background: color-mix(in srgb, #f4a7a7 28%, transparent); }
+.t-valor { background: color-mix(in srgb, #a58be6 26%, transparent); }
+.t-compras { background: color-mix(in srgb, #5cc46a 26%, transparent); }
+.t-roas { background: color-mix(in srgb, #4aa8d8 22%, transparent); }
+.t-ctr { background: color-mix(in srgb, #f3d56a 30%, transparent); }
+.t-cpc { background: color-mix(in srgb, #f4a37a 28%, transparent); }
+.t-frec { background: color-mix(in srgb, #6fd0e0 26%, transparent); }
+.crea-nota { color: var(--text-muted); font-size: 11.5px; margin-top: 8px; }
 /* Ranking de anuncios: el nombre ocupa el ancho que sobra y parte las palabras largas; los números no se cortan. */
 table.ranking { table-layout: auto; }
 table.ranking td.nombre { width: 100%; min-width: 220px; overflow-wrap: anywhere; word-break: break-word; line-height: 1.35; }

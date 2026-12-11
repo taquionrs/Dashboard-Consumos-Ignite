@@ -5,6 +5,7 @@ import { MediosHeader, MediosSubnav } from "./PageChrome";
 import type { Session } from "@/lib/access";
 import { ErrorPanel, LoadingPanel, announceReady, type SourceStatus } from "./StatusUI";
 import DateRangeMenu from "./DateRangeMenu";
+import CreatividadesCard from "./CreatividadesCard";
 import { useDateSelection } from "@/lib/dateSelection";
 import { usePlatformSelection } from "@/lib/usePlatformSelection";
 import { useEffect, useState } from "react";
@@ -509,6 +510,10 @@ export default function AnunciosView({ session }: { session: Session }) {
             })
           )}
         </div>
+
+        {enabledKeys.includes("meta") && (accountKey === "all" || activeAds.some((ad) => ad.accountId === accountKey && ad.platform === "meta")) && (
+          <CreatividadesCard ruta="/api/ads/creatividades" rangeQs={rangeQs} cuenta={accountKey === "all" ? null : accountKey} />
+        )}
         </div>
       </div>
       )}
