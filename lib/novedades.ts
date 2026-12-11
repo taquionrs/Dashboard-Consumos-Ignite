@@ -42,6 +42,16 @@ export const AREA_LABEL: Record<NovedadArea, string> = {
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: "2026-12-11-cuentas-creatividades-siempre",
+    fecha: "2026-12-11",
+    tipo: "mejora",
+    area: "finanzas",
+    titulo: "Cuentas: las creatividades se cargan solas, también con períodos largos",
+    detalle:
+      "Antes, con períodos largos (por ejemplo Todo el plan) había que tocar «Cargar». Ahora la tabla de creatividades se carga siempre al abrir Cuentas o al cambiar de período. Con períodos largos la primera vez puede tardar un poco más.",
+    ruta: "/cuentas",
+  },
+  {
     id: "2026-12-11-cuentas-tiktok-60-dias",
     fecha: "2026-12-11",
     tipo: "arreglo",
