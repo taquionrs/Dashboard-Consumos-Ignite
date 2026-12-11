@@ -52,6 +52,12 @@ const fmtPct = (n: number | null) => (n === null ? "—" : `${n.toLocaleString("
 const clean = (err: any) => String(err?.message || err).replace(/^HTTP \d+ — /, "");
 const muted = { color: "var(--text-muted)" } as const;
 
+/**
+ * Las planillas de Froneri (presupuesto del año, metas del plan, gastos a mano, gasto por marca / ocasión / objetivo y «marca por ocasión»)
+ * piden cargas manuales y se llevan mejor en una planilla común: por ahora están ocultas. Para volver a mostrarlas, poner `true`.
+ */
+const MOSTRAR_PLANILLAS_FRONERI = false;
+
 export default function CuentasView({ session }: { session: Session }) {
   const [preset, setPreset] = useState("plan");
   const [desde, setDesde] = useState("");
@@ -165,7 +171,7 @@ export default function CuentasView({ session }: { session: Session }) {
           <span className="tq-arrow" style={{ color: "var(--status-warning)" }}>↘</span> <span>{w}</span>
         </div>
       ))}
-      {data && !data.configured && (
+      {MOSTRAR_PLANILLAS_FRONERI && data && !data.configured && (
         <div className="mock-note">
           <span className="tq-arrow" style={{ color: "var(--status-warning)" }}>↘</span>{" "}
           <span>
@@ -174,7 +180,7 @@ export default function CuentasView({ session }: { session: Session }) {
         </div>
       )}
 
-      {data && !cliente && (
+      {MOSTRAR_PLANILLAS_FRONERI && data && !cliente && (
         <PresupuestoCard
           data={data}
           editando={editando}
@@ -186,9 +192,9 @@ export default function CuentasView({ session }: { session: Session }) {
         />
       )}
 
-      {!cliente && data?.ejecucion && <MetasCard lineas={data.ejecucion.lineas} periodo={data.periodo} inicio={data.presupuesto?.inicio} />}
+      {MOSTRAR_PLANILLAS_FRONERI && !cliente && data?.ejecucion && <MetasCard lineas={data.ejecucion.lineas} periodo={data.periodo} inicio={data.presupuesto?.inicio} />}
 
-      {!cliente && data?.presupuesto && <GastosCard data={data} onCambio={cargar} />}
+      {MOSTRAR_PLANILLAS_FRONERI && !cliente && data?.presupuesto && <GastosCard data={data} onCambio={cargar} />}
 
       {cliente && data && !loading && <ClienteAnuncios cliente={cliente} desde={data.periodo.desde} hasta={data.periodo.hasta} />}
 
@@ -222,7 +228,7 @@ export default function CuentasView({ session }: { session: Session }) {
 
       {cliente && data?.campanasCliente && !loading && <ClienteCard cliente={cliente} data={data} />}
 
-      {r && !loading && !cliente && (
+      {MOSTRAR_PLANILLAS_FRONERI && r && !loading && !cliente && (
         <>
           <section className="card">
             <div className="card-head">

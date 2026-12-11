@@ -42,6 +42,16 @@ export const AREA_LABEL: Record<NovedadArea, string> = {
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: "2026-12-11-cuentas-ocultar-planillas-froneri",
+    fecha: "2026-12-11",
+    tipo: "cambio",
+    area: "finanzas",
+    titulo: "Cuentas: se ocultan las tablas de Froneri que se cargan a mano",
+    detalle:
+      "En Cuentas ya no se ven el presupuesto del año, las metas del plan, los gastos fuera de las plataformas, el gasto por marca / ocasión / objetivo ni «Marca por ocasión»: como piden cargas manuales, se llevan mejor en una planilla común. No se borró nada: lo cargado sigue guardado y las tablas se pueden volver a mostrar. Siguen en Cuentas las creatividades, el link para clientes y el orgánico.",
+    ruta: "/cuentas",
+  },
+  {
     id: "2026-12-11-usuarios-perfiles-cuentas-web",
     fecha: "2026-12-11",
     tipo: "nuevo",
