@@ -66,7 +66,7 @@ test("sin login solo se abren las dos rutas del link, y nada más", () => {
   }
 });
 
-test("administrar los links sigue pidiendo la página Finanzas", () => {
-  assert.equal(requiredAccess("/api/cuentas/compartir"), "finanzas");
-  assert.equal(requiredAccess("/api/cuentas/creatividades"), "finanzas");
+test("administrar los links sigue pidiendo la página Cuentas", () => {
+  assert.equal(requiredAccess("/api/cuentas/compartir"), "cuentas");
+  assert.equal(requiredAccess("/api/cuentas/creatividades"), "cuentas");
 });

@@ -99,7 +99,7 @@ async function calentarOrganico(t0: number) {
     try {
       // Ruta interna: pasa sin login porque el cron ya se autenticó con CRON_SECRET; el encabezado solo le dice a la ruta que es "Finanzas".
       const res = await getOrganico(
-        new Request(`${BASE}/api/cuentas/organico?${new URLSearchParams({ range: "custom", from: v.desde, to: v.hasta })}`, { headers: { [PAGES_HEADER]: "finanzas" } })
+        new Request(`${BASE}/api/cuentas/organico?${new URLSearchParams({ range: "custom", from: v.desde, to: v.hasta })}`, { headers: { [PAGES_HEADER]: "cuentas" } })
       );
       const body: any = await res.clone().json().catch(() => ({}));
       const warnings: string[] = Array.isArray(body?.warnings) ? body.warnings.map((w: string) => String(w).slice(0, 160)).slice(0, 3) : [];

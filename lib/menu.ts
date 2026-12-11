@@ -39,8 +39,8 @@ export function opcionesDe(session: Pick<Session, "pages" | "admin">): OpcionMen
   if (finanzas) res.push({ key: "finanzas", enlace: "Ver perfil Finanzas →", label: "Finanzas", detalle: "Gasto del cliente y presupuesto", href: "/" });
   const medios = PAGES.find((p) => MEDIOS_PAGES.includes(p.key) && session.pages.includes(p.key));
   if (medios) res.push({ key: "medios", enlace: "Ver perfil Medios →", label: "Medios", detalle: "Campañas, anuncios, comparación de plataformas y alertas", href: medios.path });
+  if (session.pages.includes("cuentas")) res.push({ key: "cuentas", enlace: "Cuentas", label: "Cuentas", detalle: "Gasto por marca y ocasión contra el presupuesto del año", href: CUENTAS_PATH });
   if (finanzas) {
-    res.push({ key: "cuentas", enlace: "Cuentas", label: "Cuentas", detalle: "Gasto por marca y ocasión contra el presupuesto del año", href: CUENTAS_PATH });
     res.push({ key: "cortes", enlace: "Cortes", label: "Cortes", detalle: "Foto congelada de un período de finanzas", href: CORTES_PATH });
     res.push({ key: "equivalencias", enlace: "Equivalencias", label: "Equivalencias", detalle: "A qué cliente de Superlum corresponde cada cuenta publicitaria", href: EQUIVALENCIAS_PATH });
   }

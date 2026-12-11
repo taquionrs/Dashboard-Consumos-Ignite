@@ -10,7 +10,7 @@ export const maxDuration = 90; // ver WINDSOR_TIMEOUT_MS en lib/windsorFetch.ts
 
 /**
  * Orgánico de Instagram, Facebook y TikTok para la vista Cuentas (pantalla /cuentas). Lo usa quien tiene la página
- * Finanzas: lo exige middleware.ts y se vuelve a verificar acá.
+ * Cuentas: lo exige middleware.ts y se vuelve a verificar acá.
  *
  * GET ?range=…[&from=…&to=…]
  *   → { cuentas, posts, fuentes, warnings, sinFuente, actualizadoEn, periodo }
@@ -26,8 +26,8 @@ export const maxDuration = 90; // ver WINDSOR_TIMEOUT_MS en lib/windsorFetch.ts
 const NO_STORE = { "Cache-Control": "no-store" };
 
 export async function GET(request: Request) {
-  if (!readSession(request.headers).pages.includes("finanzas")) {
-    return NextResponse.json({ error: "Esta pantalla es para quien tiene la página Finanzas." }, { status: 403, headers: NO_STORE });
+  if (!readSession(request.headers).pages.includes("cuentas")) {
+    return NextResponse.json({ error: "Esta pantalla es para quien tiene la página Cuentas." }, { status: 403, headers: NO_STORE });
   }
   const parsed = parseRange(request);
   if ("error" in parsed) return NextResponse.json({ error: parsed.error }, { status: 400, headers: NO_STORE });
