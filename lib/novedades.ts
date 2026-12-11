@@ -42,6 +42,16 @@ export const AREA_LABEL: Record<NovedadArea, string> = {
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: "2026-12-11-cuentas-link-para-clientes",
+    fecha: "2026-12-11",
+    tipo: "nuevo",
+    area: "finanzas",
+    titulo: "Cuentas: link para que el cliente vea sus creatividades",
+    detalle:
+      "Al final de Cuentas hay un bloque «Compartir con el cliente»: con «Crear link» se genera una dirección que el cliente abre sin usuario ni contraseña y donde ve solo la tabla de creatividades de lo suyo, con tres períodos (este mes, mes pasado, últimos 28 días). No ve otras pantallas ni otros clientes. El link no vence y no se rompe: si querés cortarlo, lo desactivás desde el mismo bloque. Los clientes de comunidades se comparten por cliente; una cuenta con campañas de varios clientes no se puede compartir entera.",
+    ruta: "/cuentas",
+  },
+  {
     id: "2026-12-10-menu-configurable",
     fecha: "2026-12-10",
     tipo: "nuevo",

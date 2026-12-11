@@ -1,13 +1,14 @@
 import { NextResponse } from "next/server";
 import { hasWindsorCredentials } from "./windsor";
-import { parseRange } from "./rangeParam";
+import { parseRange, type ParsedRange } from "./rangeParam";
 import { cachedWithFallback, hasDegradedWarning, staleWarning, CACHE_FRESH_MS, CACHE_MAX_STALE_MS } from "./cache";
 import { clientePorId } from "./clientesComunidades";
 import { fetchMetaCreatividades, filtrarCreatividades, type Creatividad, type CreatividadesResult } from "./creatividades";
 
 /**
- * Respuesta de «Análisis de creatividades». Dos rutas la usan, cada una bajo el permiso de su pantalla (el permiso se decide por la ruta,
- * ver requiredAccess en lib/access.ts): /api/ads/creatividades (Medios → Anuncios) y /api/cuentas/creatividades (Cuentas).
+ * Respuesta de «Análisis de creatividades». Tres rutas la usan, cada una bajo su permiso (el permiso se decide por la ruta,
+ * ver requiredAccess en lib/access.ts): /api/ads/creatividades (Medios → Anuncios), /api/cuentas/creatividades (Cuentas) y
+ * /api/compartido/<código>/creatividades (el link para el cliente, sin login: ver app/api/compartido).
  *
  *   ?range=<preset> | custom&from=&to=   período (igual que el resto de las rutas)
  *   &cuenta=<id de cuenta publicitaria>  opcional: solo esa cuenta
@@ -20,6 +21,24 @@ export interface CreatividadesResponse {
   source: "windsor" | "mock";
   items: Creatividad[];
   warnings?: string[];
+}
+
+/** Las creatividades de Meta de todas las cuentas para un período, con caché de 5 minutos. Tira si Windsor falla y no hay nada guardado. */
+export async function cargarCreatividades(parsed: ParsedRange): Promise<{ items: Creatividad[]; warnings: string[] }> {
+  const result = await cachedWithFallback<CreatividadesResult>({
+    key: `creatividades:meta:${parsed.id}`,
+    freshMs: CACHE_FRESH_MS,
+    maxStaleMs: CACHE_MAX_STALE_MS,
+    load: async () => {
+      const r = await fetchMetaCreatividades(parsed.range);
+      if (r.failed) throw new Error(r.warnings.join(" | ") || "Windsor.ai no respondió");
+      return r;
+    },
+    isClean: (r) => r.items.length > 0 && !hasDegradedWarning(r.warnings),
+    describe: (r) => r.warnings.join(" | "),
+  });
+  const warnings = result.stale ? [staleWarning(result.ageMs, result.refreshError)] : result.value.warnings;
+  return { items: result.value.items, warnings };
 }
 
 export async function respuestaCreatividades(request: Request): Promise<Response> {
@@ -35,20 +54,8 @@ export async function respuestaCreatividades(request: Request): Promise<Response
   }
 
   try {
-    const result = await cachedWithFallback<CreatividadesResult>({
-      key: `creatividades:meta:${parsed.id}`,
-      freshMs: CACHE_FRESH_MS,
-      maxStaleMs: CACHE_MAX_STALE_MS,
-      load: async () => {
-        const r = await fetchMetaCreatividades(parsed.range);
-        if (r.failed) throw new Error(r.warnings.join(" | ") || "Windsor.ai no respondió");
-        return r;
-      },
-      isClean: (r) => r.items.length > 0 && !hasDegradedWarning(r.warnings),
-      describe: (r) => r.warnings.join(" | "),
-    });
-    const warnings = result.stale ? [staleWarning(result.ageMs, result.refreshError)] : result.value.warnings;
-    const body: CreatividadesResponse = { source: "windsor", items: filtrarCreatividades(result.value.items, filtro), warnings: warnings.length ? warnings : undefined };
+    const { items, warnings } = await cargarCreatividades(parsed);
+    const body: CreatividadesResponse = { source: "windsor", items: filtrarCreatividades(items, filtro), warnings: warnings.length ? warnings : undefined };
     return NextResponse.json(body, { headers: { "Cache-Control": "no-store" } });
   } catch (err: any) {
     return NextResponse.json({ error: `No se pudieron obtener las creatividades de Meta desde Windsor.ai. ${err?.message || err}` }, { status: 502, headers: { "Cache-Control": "no-store" } });

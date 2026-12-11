@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { CLIENTES_COMUNIDADES, clientePorId, organicaEsDeCliente, type ClienteComunidad } from "@/lib/clientesComunidades";
 import ClienteAnuncios from "./ClienteAnuncios";
 import CreatividadesCard from "./CreatividadesCard";
+import CompartirCard from "./CompartirCard";
 import { PageHeader } from "./PageChrome";
 import { ErrorPanel, LoadingPanel } from "./StatusUI";
 import { fetchJson } from "@/lib/clientFetch";
@@ -198,6 +199,15 @@ export default function CuentasView({ session }: { session: Session }) {
           cliente={cliente?.id ?? null}
           cuenta={cliente ? null : data.cuenta}
           cargarAlAbrir={data.periodo.dias <= 62}
+        />
+      )}
+
+      {data && !loading && (cliente || data.cuenta) && (
+        <CompartirCard
+          key={cliente ? "c:" + cliente.id : "a:" + data.cuenta}
+          tipo={cliente ? "cliente" : "cuenta"}
+          id={cliente ? cliente.id : String(data.cuenta)}
+          etiqueta={cliente ? cliente.nombre : (data.cuentas?.find((c) => c.accountId === data.cuenta)?.accountName ?? "este cliente")}
         />
       )}
 

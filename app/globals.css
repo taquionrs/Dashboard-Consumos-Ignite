@@ -326,6 +326,14 @@ table.org-posts td.inter { min-width: 96px; }
 .org-tipo { display: inline-block; font-size: 10.5px; font-weight: 600; letter-spacing: .03em; text-transform: uppercase; color: var(--text-secondary); background: var(--surface-2); border-radius: 999px; padding: 2px 8px; }
 .org-barra { display: block; height: 4px; border-radius: 2px; background: var(--surface-2); margin-top: 4px; overflow: hidden; }
 .org-barra i { display: block; height: 100%; background: var(--accent); border-radius: 2px; }
+/* Compartir con el cliente (Cuentas): una fila por link con su dirección, acciones y quién lo creó. */
+.share-row { border-top: 1px solid var(--border); padding: 12px 0; display: grid; grid-template-columns: 1fr auto; gap: 8px 12px; align-items: center; }
+.share-row:first-of-type { border-top: none; }
+.share-url { width: 100%; font: 12.5px Consolas, monospace; padding: 7px 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface-2); color: var(--text-primary); }
+.share-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.share-meta { grid-column: 1 / -1; color: var(--text-muted); font-size: 11.5px; }
+a.btn { text-decoration: none; display: inline-flex; align-items: center; }
+@media (max-width: 720px) { .share-row { grid-template-columns: 1fr; } }
 /* Análisis de creatividades (Cuentas y Medios → Anuncios): miniatura, conjunto y métricas con una columna de color por métrica. */
 table.crea-table { table-layout: auto; }
 table.crea-table td { vertical-align: middle; }

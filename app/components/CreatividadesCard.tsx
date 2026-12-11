@@ -25,6 +25,8 @@ export default function CreatividadesCard({
   cuenta,
   cliente,
   titulo = "Análisis de creatividades",
+  sufijo = ": Meta",
+  publico = false,
   cargarAlAbrir = true,
 }: {
   /** "/api/cuentas/creatividades" (Cuentas) o "/api/ads/creatividades" (Medios → Anuncios). */
@@ -36,6 +38,10 @@ export default function CreatividadesCard({
   /** Solo las campañas de este cliente de comunidades (id). */
   cliente?: string | null;
   titulo?: string;
+  /** Lo que va después del título (por defecto «: Meta»). */
+  sufijo?: string;
+  /** Vista para el cliente (link compartido): errores y carga en versión simple, sin detalles internos ni datos de contacto de soporte. */
+  publico?: boolean;
   /** false = no consulta hasta que la persona toque «Cargar» (para períodos largos, que Windsor tarda mucho en traer). */
   cargarAlAbrir?: boolean;
 }) {
@@ -109,7 +115,7 @@ export default function CreatividadesCard({
     <section className="card">
       <div className="card-head">
         <div>
-          <h2>{titulo}: Meta</h2>
+          <h2>{titulo}{sufijo}</h2>
           <div className="card-sub">Cada anuncio con su creatividad, el conjunto al que pertenece y sus resultados del período. Solo anuncios con gasto.</div>
         </div>
         <button className="btn" disabled={loading} onClick={cargar}>
@@ -123,9 +129,14 @@ export default function CreatividadesCard({
         </div>
       )}
 
-      {loading && !items && <LoadingPanel what="las creatividades de Meta" />}
-      {error && <ErrorPanel what="las creatividades de Meta" detail={error} onRetry={cargar} />}
-      {avisos.map((w, i) => (
+      {loading && !items && (publico ? <div style={{ color: "var(--text-muted)", fontSize: 13 }}>Cargando…</div> : <LoadingPanel what="las creatividades de Meta" />)}
+      {error && !publico && <ErrorPanel what="las creatividades de Meta" detail={error} onRetry={cargar} />}
+      {error && publico && (
+        <div className="mock-note">
+          <span className="tq-arrow" style={{ color: "var(--status-warning)" }}>↘</span> <span>{error}</span>
+        </div>
+      )}
+      {!publico && avisos.map((w, i) => (
         <div key={i} className="mock-note">
           <span className="tq-arrow" style={{ color: "var(--status-warning)" }}>↘</span> <span>{w}</span>
         </div>
