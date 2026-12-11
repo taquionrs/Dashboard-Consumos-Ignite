@@ -10,6 +10,8 @@ import type { ResolvedDateRange } from "./windsor";
  *
  * Campos de Windsor (connector "facebook"), verificados contra el catálogo público connectors.windsor.ai/facebook/fields el 2026-12-11:
  * - adset_id / adset_name: conjunto de anuncios.
+ * - ad_effective_status: estado real del anuncio (ACTIVE = entregando ahora; si el conjunto o la campaña están en pausa, ya no es ACTIVE).
+ * - ad_created_time: cuándo se creó el anuncio (su fecha de implementación).
  * - thumbnail_url: miniatura del creativo (firmada por el CDN de Facebook, vence: se pide fresca en cada consulta).
  * - actions_offsite_conversion_fb_pixel_purchase = «Website Purchases» (compras en el sitio, por el pixel).
  * - action_values_purchase = «Action Values Purchase» (valor de las compras), como el tablero de Looker.
@@ -20,7 +22,8 @@ import type { ResolvedDateRange } from "./windsor";
  */
 
 const CONNECTOR = "facebook";
-const BASE_FIELDS = "account_id,account_name,campaign_id,campaign,adset_id,adset_name,ad_id,ad_name,thumbnail_url,spend,impressions,clicks,reach,frequency";
+const BASE_FIELDS = "account_id,account_name,campaign_id,campaign,adset_id,adset_name,ad_id,ad_name,thumbnail_url,ad_effective_status,ad_created_time,spend,impressions,clicks,reach,frequency";
+const BASE_FIELDS_MINIMOS = BASE_FIELDS.replace("ad_effective_status,ad_created_time,", "");
 const COMPRAS_FIELDS = "actions_offsite_conversion_fb_pixel_purchase,action_values_purchase";
 
 export interface Creatividad {
@@ -33,6 +36,10 @@ export interface Creatividad {
   adId: string;
   adName: string;
   thumbnailUrl?: string;
+  /** true = el anuncio está activo y entregando ahora. undefined = Windsor no informó el estado (no se filtra). */
+  activa?: boolean;
+  /** Cuándo se creó el anuncio (ISO). undefined si Windsor no lo informó. */
+  creadaEl?: string;
   spend: number;
   impressions: number;
   clicks: number;
@@ -68,7 +75,19 @@ const num = (v: unknown) => {
   return Number.isFinite(n) ? n : 0;
 };
 
-/** Agrega las filas de Windsor por anuncio y calcula las métricas derivadas. Solo anuncios con gasto, de más a menos gastado. */
+const fechaIso = (v: unknown): string | undefined => {
+  if (!v) return undefined;
+  const t = Date.parse(String(v));
+  return Number.isFinite(t) ? new Date(t).toISOString() : undefined;
+};
+
+/** true si el estado efectivo es ACTIVE; false con cualquier otro estado (pausado, archivado, conjunto o campaña en pausa…); undefined si no vino. */
+const estadoActivo = (v: unknown): boolean | undefined => {
+  const s = String(v ?? "").trim();
+  return s ? s.toUpperCase() === "ACTIVE" : undefined;
+};
+
+/** Agrega las filas de Windsor por anuncio y calcula las métricas derivadas. Solo anuncios con gasto; los más nuevos primero (por fecha de creación) y, sin fecha, de más a menos gastado. */
 export function agruparCreatividades(rows: any[], conCompras: boolean): Creatividad[] {
   const porAnuncio = new Map<string, Acum>();
   for (const row of rows) {
@@ -89,6 +108,8 @@ export function agruparCreatividades(rows: any[], conCompras: boolean): Creativi
           adId,
           adName: String(row.ad_name ?? adId).trim(),
           thumbnailUrl: row.thumbnail_url ? String(row.thumbnail_url) : undefined,
+          creadaEl: fechaIso(row.ad_created_time),
+          activa: estadoActivo(row.ad_effective_status),
         },
         spend: 0,
         impressions: 0,
@@ -103,6 +124,9 @@ export function agruparCreatividades(rows: any[], conCompras: boolean): Creativi
       porAnuncio.set(key, a);
     }
     if (!a.base.thumbnailUrl && row.thumbnail_url) a.base.thumbnailUrl = String(row.thumbnail_url);
+    const act = estadoActivo(row.ad_effective_status);
+    if (act !== undefined) a.base.activa = (a.base.activa ?? false) || act;
+    if (!a.base.creadaEl) a.base.creadaEl = fechaIso(row.ad_created_time);
     const imp = num(row.impressions);
     a.spend += num(row.spend);
     a.impressions += imp;
@@ -137,7 +161,7 @@ export function agruparCreatividades(rows: any[], conCompras: boolean): Creativi
         roas: a.hayCompras && a.valor > 0 && a.spend > 0 ? a.valor / a.spend : undefined,
       };
     })
-    .sort((x, y) => y.spend - x.spend);
+    .sort((x, y) => (y.creadaEl ? Date.parse(y.creadaEl) : 0) - (x.creadaEl ? Date.parse(x.creadaEl) : 0) || y.spend - x.spend);
 }
 
 /** Creatividades de una cuenta publicitaria (solo dígitos) o de las campañas de un cliente de comunidades; sin filtro, todas. */
@@ -161,11 +185,11 @@ export async function fetchMetaCreatividades(range: ResolvedDateRange): Promise<
     return { items: agruparCreatividades(rows, true), warnings };
   } catch (err: any) {
     const mensaje = String(err?.message || err);
-    // Windsor rechazó algún campo (HTTP 4xx): se reintenta sin las compras para no perder el resto de la tabla, y se avisa.
+    // Windsor rechazó algún campo (HTTP 4xx): se reintenta con lo básico para no perder el resto de la tabla, y se avisa.
     if (/^HTTP 4\d\d/.test(mensaje)) {
       try {
-        const rows = await fetchWindsorRows(CONNECTOR, BASE_FIELDS, range.dateFrom, range.dateTo);
-        warnings.push(`Windsor.ai (Meta Ads, creatividades): no aceptó los campos de compras, esas columnas no se muestran por ahora. Detalle: ${mensaje.slice(0, 200)}`);
+        const rows = await fetchWindsorRows(CONNECTOR, BASE_FIELDS_MINIMOS, range.dateFrom, range.dateTo);
+        warnings.push(`Windsor.ai (Meta Ads, creatividades): no aceptó alguno de los campos de compras, estado o fecha del anuncio: esas columnas y el filtro «Solo con actividad» no están por ahora. Detalle: ${mensaje.slice(0, 200)}`);
         return { items: agruparCreatividades(rows, false), warnings };
       } catch (err2: any) {
         warnings.push(`Windsor.ai (Meta Ads, creatividades): falló la consulta. Detalle: ${String(err2?.message || err2).slice(0, 300)}`);

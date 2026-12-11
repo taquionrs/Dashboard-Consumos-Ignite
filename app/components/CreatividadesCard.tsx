@@ -10,13 +10,14 @@ import type { Creatividad } from "@/lib/creatividades";
  * Se usa en Cuentas (ruta /api/cuentas/creatividades) y en Medios → Anuncios (ruta /api/ads/creatividades): cada una con el permiso de su pantalla.
  */
 
-type Clave = "spend" | "valorCompras" | "compras" | "roas" | "ctr" | "cpc" | "frecuencia";
+type Clave = "creadaEl" | "spend" | "valorCompras" | "compras" | "roas" | "ctr" | "cpc" | "frecuencia";
 const POR_PAGINA = 15;
 
 const ARS = (n: number) => n.toLocaleString("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 0 });
 const ARS2 = (n: number) => n.toLocaleString("es-AR", { style: "currency", currency: "ARS", minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const NUM = (n: number) => n.toLocaleString("es-AR", { maximumFractionDigits: 0 });
 const DEC = (n: number, d = 2) => n.toLocaleString("es-AR", { minimumFractionDigits: d, maximumFractionDigits: d });
+const fmtFecha = (iso: string) => new Date(iso).toLocaleDateString("es-AR", { timeZone: "America/Argentina/Buenos_Aires", day: "numeric", month: "short", year: "numeric" });
 const clean = (err: any) => String(err?.message || err).replace(/^HTTP \d+ — /, "");
 
 export default function CreatividadesCard({
@@ -50,7 +51,10 @@ export default function CreatividadesCard({
   const [avisos, setAvisos] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(cargarAlAbrir);
-  const [orden, setOrden] = useState<{ clave: Clave; asc: boolean }>({ clave: "spend", asc: false });
+  // Por defecto, los anuncios más nuevos (fecha de implementación) primero.
+  const [orden, setOrden] = useState<{ clave: Clave; asc: boolean }>({ clave: "creadaEl", asc: false });
+  // Solo anuncios activos (entregando ahora). Arranca siempre encendido, no se recuerda.
+  const [soloActivas, setSoloActivas] = useState(true);
   const [verTodas, setVerTodas] = useState(false);
   const [rotas, setRotas] = useState<Set<string>>(new Set());
 
@@ -82,17 +86,22 @@ export default function CreatividadesCard({
     }
   }, [cargar, cargarAlAbrir]);
 
-  const conCompras = !!items?.some((c) => (c.compras ?? 0) > 0 || (c.valorCompras ?? 0) > 0);
+  // Si Windsor no informó el estado de ningún anuncio, no hay con qué filtrar y se muestran todos.
+  const hayEstado = !!items?.some((c) => c.activa !== undefined);
+  const filtrarActivas = soloActivas && hayEstado;
+  const lista = useMemo(() => (filtrarActivas ? (items ?? []).filter((c) => c.activa) : (items ?? [])), [items, filtrarActivas]);
+
+  const conCompras = !!lista.some((c) => (c.compras ?? 0) > 0 || (c.valorCompras ?? 0) > 0);
 
   const ordenadas = useMemo(() => {
-    const valor = (c: Creatividad) => (c[orden.clave] as number | undefined) ?? -1;
-    return [...(items ?? [])].sort((a, b) => (orden.asc ? valor(a) - valor(b) : valor(b) - valor(a)));
-  }, [items, orden]);
+    const valor = (c: Creatividad) => (orden.clave === "creadaEl" ? (c.creadaEl ? Date.parse(c.creadaEl) : -1) : ((c[orden.clave] as number | undefined) ?? -1));
+    return [...lista].sort((a, b) => (orden.asc ? valor(a) - valor(b) : valor(b) - valor(a)));
+  }, [lista, orden]);
   const visibles = verTodas ? ordenadas : ordenadas.slice(0, POR_PAGINA);
 
   const total = useMemo(() => {
     const t = { spend: 0, impressions: 0, clicks: 0, compras: 0, valor: 0 };
-    for (const c of items ?? []) {
+    for (const c of lista) {
       t.spend += c.spend;
       t.impressions += c.impressions;
       t.clicks += c.clicks;
@@ -100,7 +109,7 @@ export default function CreatividadesCard({
       t.valor += c.valorCompras ?? 0;
     }
     return { ...t, ctr: t.impressions > 0 ? (t.clicks / t.impressions) * 100 : 0, cpc: t.clicks > 0 ? t.spend / t.clicks : 0, roas: t.valor > 0 && t.spend > 0 ? t.valor / t.spend : undefined };
-  }, [items]);
+  }, [lista]);
 
   const th = (k: Clave, children: React.ReactNode, tinte: string) => (
     <th key={k} className={`num crea-th ${tinte}`} aria-sort={orden.clave === k ? (orden.asc ? "ascending" : "descending") : "none"}>
@@ -116,11 +125,19 @@ export default function CreatividadesCard({
       <div className="card-head">
         <div>
           <h2>{titulo}{sufijo}</h2>
-          <div className="card-sub">Cada anuncio con su creatividad, el conjunto al que pertenece y sus resultados del período. Solo anuncios con gasto.</div>
+          <div className="card-sub">Cada anuncio con su creatividad, el conjunto al que pertenece y sus resultados del período. Solo anuncios con gasto, los más nuevos primero.</div>
         </div>
-        <button className="btn" disabled={loading} onClick={cargar}>
-          {loading ? "Consultando…" : iniciada ? "Actualizar" : "Cargar"}
-        </button>
+        <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", justifyContent: "flex-end" }}>
+          <button className="toggle-chip" aria-pressed={soloActivas} onClick={() => setSoloActivas((v) => !v)} title="Muestra solo los anuncios activos, los que están entregando ahora">
+            <span className="toggle-track">
+              <span className="toggle-knob" />
+            </span>
+            Solo con actividad
+          </button>
+          <button className="btn" disabled={loading} onClick={cargar}>
+            {loading ? "Consultando…" : iniciada ? "Actualizar" : "Cargar"}
+          </button>
+        </div>
       </div>
 
       {!iniciada && !loading && (
@@ -142,16 +159,27 @@ export default function CreatividadesCard({
         </div>
       ))}
 
-      {items && items.length === 0 && !error && <div style={{ color: "var(--text-muted)", fontSize: 12.5 }}>Ninguna creatividad con gasto en este período.</div>}
+      {items && lista.length === 0 && !error && (
+        <div style={{ color: "var(--text-muted)", fontSize: 12.5 }}>
+          {filtrarActivas && items.length > 0
+            ? "Ningún anuncio activo con gasto en este período. Apagá «Solo con actividad» para ver también los que ya no entregan."
+            : "Ninguna creatividad con gasto en este período."}
+        </div>
+      )}
 
-      {items && items.length > 0 && (
+      {items && lista.length > 0 && (
         <>
           <div className="table-scroll-x">
             <table className="datatable crea-table">
               <thead>
                 <tr>
                   <th className="crea-th-img">Creatividad</th>
-                  <th>Anuncio</th>
+                  <th aria-sort={orden.clave === "creadaEl" ? (orden.asc ? "ascending" : "descending") : "none"}>
+                    <button type="button" className="crea-orden" title="Ordenar por fecha de creación del anuncio" onClick={() => setOrden((o) => (o.clave === "creadaEl" ? { clave: "creadaEl", asc: !o.asc } : { clave: "creadaEl", asc: false }))}>
+                      Anuncio
+                      <span aria-hidden="true">{orden.clave === "creadaEl" ? (orden.asc ? " ▲" : " ▼") : ""}</span>
+                    </button>
+                  </th>
                   <th>Conjunto de anuncios</th>
                   {th("spend", "Gasto", "t-gasto")}
                   {conCompras && th("valorCompras", "Valor de compras", "t-valor")}
@@ -181,6 +209,7 @@ export default function CreatividadesCard({
                       <td className="crea-nombre">
                         <div title={c.adName}>{c.adName}</div>
                         <div className="crea-sub" title={c.campaignName}>{c.campaignName}</div>
+                        {c.creadaEl && <div className="crea-sub">Creado el {fmtFecha(c.creadaEl)}</div>}
                       </td>
                       <td className="crea-conjunto" title={c.adsetName}>{c.adsetName || "—"}</td>
                       <td className="num t-gasto">{ARS(c.spend)}</td>
@@ -197,7 +226,7 @@ export default function CreatividadesCard({
               <tfoot>
                 <tr>
                   <td colSpan={3}>
-                    <b>Total de {items.length} creatividad{items.length === 1 ? "" : "es"}</b>
+                    <b>Total de {lista.length} creatividad{lista.length === 1 ? "" : "es"}</b>
                   </td>
                   <td className="num t-gasto"><b>{ARS(total.spend)}</b></td>
                   {conCompras && <td className="num t-valor"><b>{ARS(total.valor)}</b></td>}
@@ -210,9 +239,9 @@ export default function CreatividadesCard({
               </tfoot>
             </table>
           </div>
-          {items.length > POR_PAGINA && (
+          {lista.length > POR_PAGINA && (
             <button type="button" className="btn" style={{ marginTop: 10 }} onClick={() => setVerTodas((v) => !v)}>
-              {verTodas ? "Ver menos" : `Ver las ${items.length} creatividades`}
+              {verTodas ? "Ver menos" : `Ver las ${lista.length} creatividades`}
             </button>
           )}
           <div className="crea-nota">

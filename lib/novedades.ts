@@ -42,6 +42,16 @@ export const AREA_LABEL: Record<NovedadArea, string> = {
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: "2026-12-11-creatividades-solo-activas",
+    fecha: "2026-12-11",
+    tipo: "mejora",
+    area: "finanzas",
+    titulo: "Creatividades: «Solo con actividad» y orden por fecha",
+    detalle:
+      "La tabla de creatividades (Cuentas, Medios → Anuncios y el link del cliente) tiene un interruptor «Solo con actividad», siempre encendido al abrir, que muestra únicamente los anuncios activos que están entregando ahora. Si lo apagás ves también los que ya no entregan. Además los anuncios aparecen ordenados por fecha de creación, los más nuevos primero, y cada uno muestra cuándo se creó. Tocando «Anuncio» invertís ese orden y tocando Gasto, CTR, etc. ordenás por esa columna.",
+    ruta: "/cuentas",
+  },
+  {
     id: "2026-12-11-cuentas-creatividades-siempre",
     fecha: "2026-12-11",
     tipo: "mejora",
