@@ -42,6 +42,16 @@ export const AREA_LABEL: Record<NovedadArea, string> = {
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: "2026-12-11-cuentas-tiktok-60-dias",
+    fecha: "2026-12-11",
+    tipo: "arreglo",
+    area: "finanzas",
+    titulo: "Cuentas: el orgánico de TikTok ya no falla con períodos largos",
+    detalle:
+      "Con un período largo (por ejemplo Todo el plan) TikTok rechazaba la consulta porque solo informa los últimos 60 días. Ahora Pulso pide esos 60 días y la pantalla avisa qué tramo se está viendo, igual que con los seguidores nuevos de Instagram.",
+    ruta: "/cuentas",
+  },
+  {
     id: "2026-12-11-cuentas-link-para-clientes",
     fecha: "2026-12-11",
     tipo: "nuevo",

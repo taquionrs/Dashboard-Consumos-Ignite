@@ -8,6 +8,7 @@ import {
   cuentasYoutube,
   ordenarPosts,
   rangoSeguidoresNuevosIG,
+  rangoTiktok,
   postsFacebook,
   postsInstagram,
   postsTiktok,
@@ -147,6 +148,11 @@ export async function fetchOrganico(range: ResolvedDateRange): Promise<OrganicoR
   const YT = "youtube";
   const igId = ["account_id"];
   const hoy = resolveDateRange("today").dateTo;
+  // TikTok solo entrega los últimos 60 días: con un período más largo se pide el tramo que entra y se avisa (ver rangoTiktok).
+  const ttTramo = rangoTiktok(range.dateFrom, range.dateTo, hoy);
+  const ttRange = ttTramo ? { ...range, dateFrom: ttTramo.desde, dateTo: ttTramo.hasta } : null;
+  if (!ttTramo) warnings.push("TikTok: solo informa los últimos 60 días y el período elegido queda fuera de esa ventana.");
+  else if (ttTramo.recortado) warnings.push(`TikTok: solo informa los últimos 60 días. Se muestran los del ${ttTramo.desde} al ${ttTramo.hasta}.`);
 
   const [igPerfil, igDiario, igTotales, igPosts, fbDiario, fbPosts, ttDiario, ttPosts, ytDiario, ytPosts, ttAds] = await Promise.all([
     intentar("Instagram, perfil", warnings, () => pedir(IG, "Instagram (perfil)", ["account_id", "username", "account_name", "date", "followers_count"], igId, range, warnings)),
@@ -194,25 +200,25 @@ export async function fetchOrganico(range: ResolvedDateRange): Promise<OrganicoR
         warnings
       )
     ),
-    intentar("TikTok, cuenta", warnings, () =>
-      pedir(
+    intentar("TikTok, cuenta", warnings, async () =>
+      ttRange ? pedir(
         TT,
         "TikTok (cuenta)",
         ["account_id", "username", "account_name", "date", "followers_count", "total_followers_count", "video_views", "likes", "comments", "shares", "unique_video_views"],
         ["account_id"],
-        range,
+        ttRange,
         warnings
-      )
+      ) : []
     ),
-    intentar("TikTok, videos", warnings, () =>
-      pedir(
+    intentar("TikTok, videos", warnings, async () =>
+      ttRange ? pedir(
         TT,
         "TikTok (videos)",
         ["account_id", "username", "video_id", "video_caption", "video_share_url", "video_create_datetime", "video_views_count", "video_likes", "video_comments", "video_shares", "video_reach", "video_favorites"],
         ["account_id", "video_id"],
-        range,
+        ttRange,
         warnings
-      )
+      ) : []
     ),
     intentar("YouTube, canal", warnings, () =>
       pedir(

@@ -155,6 +155,23 @@ export function rangoSeguidoresNuevosIG(desde: string, hasta: string, hoy: strin
   return { desde: d, hasta: h, recortado: d !== desde };
 }
 
+/**
+ * TikTok orgánico solo entrega los últimos 60 días: con un período más largo Windsor rechaza el pedido entero («Please select a start
+ * date within the last 60 days»). Devuelve el tramo del período que sí se puede pedir (desde hoy -59 hasta hoy), o null si no queda
+ * ninguno (período más viejo que eso). `recortado` = el período empezaba antes de la ventana. Fechas AAAA-MM-DD.
+ */
+export const TIKTOK_DIAS_MAX = 60;
+
+export function rangoTiktok(desde: string, hasta: string, hoy: string): { desde: string; hasta: string; recortado: boolean } | null {
+  const d0 = new Date(hoy + "T12:00:00Z");
+  d0.setUTCDate(d0.getUTCDate() - (TIKTOK_DIAS_MAX - 1));
+  const minimo = d0.toISOString().slice(0, 10);
+  const d = desde < minimo ? minimo : desde;
+  const h = hasta > hoy ? hoy : hasta;
+  if (d > h) return null;
+  return { desde: d, hasta: h, recortado: d !== desde };
+}
+
 export interface FilasInstagram {
   /** Datos del perfil (followers_count). */
   perfil: Fila[];
