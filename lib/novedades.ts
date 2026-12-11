@@ -42,6 +42,16 @@ export const AREA_LABEL: Record<NovedadArea, string> = {
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: "2026-12-11-cuentas-selector-unico-este-mes",
+    fecha: "2026-12-11",
+    tipo: "mejora",
+    area: "finanzas",
+    titulo: "Cuentas: un solo selector y «Este mes» por defecto",
+    detalle:
+      "En Cuentas se sacaron las pestañas de abajo: ahora el desplegable «Cuenta» incluye las cuentas publicitarias y también las comunidades (La Comunidad Podcast, El Enjambre, La Escapada, Cortado en Jarrito). Además la pantalla abre en «Este mes» en vez de «Todo el plan», que tardaba más y hacía fallar TikTok.",
+    ruta: "/cuentas",
+  },
+  {
     id: "2026-12-11-cuentas-ocultar-planillas-froneri",
     fecha: "2026-12-11",
     tipo: "cambio",

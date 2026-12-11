@@ -59,7 +59,8 @@ const muted = { color: "var(--text-muted)" } as const;
 const MOSTRAR_PLANILLAS_FRONERI = false;
 
 export default function CuentasView({ session }: { session: Session }) {
-  const [preset, setPreset] = useState("plan");
+  // «Este mes» por defecto: con «Todo el plan» la carga tarda mucho y TikTok suele fallar, un error que el equipo y los clientes no tienen por qué ver.
+  const [preset, setPreset] = useState("month");
   const [desde, setDesde] = useState("");
   const [hasta, setHasta] = useState("");
   const [cuenta, setCuenta] = useState<string | null>(null);
@@ -99,6 +100,23 @@ export default function CuentasView({ session }: { session: Session }) {
 
   const r = data?.resumen;
 
+  // Un solo selector: cuentas publicitarias y comunidades. La lista de cuentas se recuerda porque al elegir una comunidad la respuesta no la trae.
+  const [cuentasLista, setCuentasLista] = useState<NonNullable<Respuesta["cuentas"]>>([]);
+  useEffect(() => {
+    if (data?.cuentas && data.cuentas.length > 0) setCuentasLista(data.cuentas);
+  }, [data]);
+  const seleccion = clienteId ? "c:" + clienteId : cuenta ? "a:" + cuenta : "";
+  const elegir = (v: string) => {
+    if (v.startsWith("c:")) {
+      setClienteId(v.slice(2));
+      setCuenta(null);
+      if (preset === "plan") setPreset("28d");
+    } else {
+      setClienteId(null);
+      setCuenta(v.startsWith("a:") ? v.slice(2) : null);
+    }
+  };
+
   return (
     <div className="wrap">
       <PageHeader title="Pulso Ignite — Cuentas" sub="Gasto de pauta por marca, ocasión y objetivo, contra el presupuesto del año" session={session} current="cuentas" />
@@ -113,38 +131,28 @@ export default function CuentasView({ session }: { session: Session }) {
           <button className="chip" aria-pressed={custom} onClick={() => setPreset("custom")}>
             Fechas propias
           </button>
-          {!cliente && data?.cuentas && data.cuentas.length > 0 && (
-            <label style={{ fontSize: 12.5, marginLeft: "auto" }}>
-              Cuenta{" "}
-              <select value={cuenta ?? ""} onChange={(e) => setCuenta(e.target.value || null)}>
-                <option value="">Todas las de Meta</option>
-                {data.cuentas.map((c) => (
-                  <option key={c.accountId} value={c.accountId}>
-                    {c.accountName}
+          <label style={{ fontSize: 12.5, marginLeft: "auto" }}>
+            Cuenta{" "}
+            <select value={seleccion} onChange={(e) => elegir(e.target.value)}>
+              <option value="">Todas las de Meta</option>
+              {cuentasLista.length > 0 && (
+                <optgroup label="Cuentas publicitarias">
+                  {cuentasLista.map((c) => (
+                    <option key={c.accountId} value={"a:" + c.accountId}>
+                      {c.accountName}
+                    </option>
+                  ))}
+                </optgroup>
+              )}
+              <optgroup label="Comunidades">
+                {CLIENTES_COMUNIDADES.map((c) => (
+                  <option key={c.id} value={"c:" + c.id}>
+                    {c.nombre}
                   </option>
                 ))}
-              </select>
-            </label>
-          )}
-        </div>
-        <div className="tabs" role="tablist" aria-label="Cuenta o comunidad" style={{ marginTop: 14 }}>
-          <button className="tab" role="tab" aria-selected={!cliente} onClick={() => setClienteId(null)}>
-            Plan de Froneri
-          </button>
-          {CLIENTES_COMUNIDADES.map((c) => (
-            <button
-              key={c.id}
-              className="tab"
-              role="tab"
-              aria-selected={clienteId === c.id}
-              onClick={() => {
-                setClienteId(c.id);
-                if (preset === "plan") setPreset("28d"); // el plan de Froneri empieza en mayo: para un cliente, lo útil es lo reciente
-              }}
-            >
-              {c.nombre}
-            </button>
-          ))}
+              </optgroup>
+            </select>
+          </label>
         </div>
         {custom && (
           <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginTop: 10, fontSize: 12.5 }}>
