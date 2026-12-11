@@ -55,3 +55,21 @@ test("filtra por cuenta o por las campañas de un cliente", () => {
   const cortado = filtrarCreatividades(items, { cliente: clientePorId("cortado-en-jarrito") });
   assert.deepEqual(cortado.map((c) => c.adId), ["a2"]);
 });
+
+test("marca los anuncios activos y ordena por fecha de creación, los más nuevos primero", () => {
+  const out = agruparCreatividades(
+    [
+      fila({ ad_id: "viejo", ad_name: "Viejo", spend: 500, ad_effective_status: "PAUSED", ad_created_time: "2026-09-01T10:00:00-0300" }),
+      fila({ ad_id: "nuevo", ad_name: "Nuevo", spend: 50, ad_effective_status: "ACTIVE", ad_created_time: "2026-12-01T10:00:00-0300" }),
+      fila({ ad_id: "medio", ad_name: "Medio", spend: 100, ad_effective_status: "ADSET_PAUSED", ad_created_time: "2026-11-01T10:00:00-0300" }),
+      fila({ ad_id: "sinestado", ad_name: "Sin estado", spend: 10 }),
+    ],
+    true
+  );
+  assert.deepEqual(out.map((c) => c.adId), ["nuevo", "medio", "viejo", "sinestado"]);
+  assert.equal(out[0].activa, true);
+  assert.equal(out[1].activa, false);
+  assert.equal(out[2].activa, false);
+  assert.equal(out[3].activa, undefined);
+  assert.ok(out[0].creadaEl?.startsWith("2026-12-01"));
+});
