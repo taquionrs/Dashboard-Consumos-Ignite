@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { readSession } from "@/lib/auth";
-import { CompartirError, crearLink, desactivarLink, linksDe } from "@/lib/compartir";
+import { CompartirError, crearLink, desactivarLink, linksDe, todosLosLinks } from "@/lib/compartir";
 import { tokenValido, validarAlcance, type TipoAlcance } from "@/lib/compartirCore";
 import { clientePorId } from "@/lib/clientesComunidades";
 
@@ -10,10 +10,11 @@ export const dynamic = "force-dynamic";
  * Links para compartir con un cliente (ver lib/compartirCore.ts). Los maneja quien tiene la página Cuentas (como el resto de Cuentas).
  *
  *   GET    ?tipo=cliente|cuenta&id=…                 → links activos de ese alcance
+ *   GET    ?todos=1                                  → registro: todos los links activos, de todos los clientes
  *   POST   { tipo, id, etiqueta? }                   → crea un link nuevo (hasta 5 activos por alcance)
  *   DELETE ?token=…                                  → desactiva un link (deja de abrir al instante)
  *
- * Nunca se devuelve la lista completa de links, solo la del alcance pedido.
+ * La lista completa solo la ve quien tiene la página Cuentas (el mismo permiso que crea y desactiva).
  */
 
 const NO_STORE = { "Cache-Control": "no-store" };
@@ -36,6 +37,13 @@ export async function GET(request: Request) {
   const denied = forbidden(request);
   if (denied) return denied;
   const sp = new URL(request.url).searchParams;
+  if (sp.get("todos") === "1") {
+    try {
+      return NextResponse.json({ links: await todosLosLinks() }, { headers: NO_STORE });
+    } catch (err) {
+      return mensaje(err);
+    }
+  }
   const a = alcanceDe(sp.get("tipo"), sp.get("id"));
   if (!a.ok) return fail(400, a.error);
   try {

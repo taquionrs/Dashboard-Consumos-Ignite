@@ -333,6 +333,12 @@ table.org-posts td.inter { min-width: 96px; }
 .share-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .share-meta { grid-column: 1 / -1; color: var(--text-muted); font-size: 11.5px; }
 a.btn { text-decoration: none; display: inline-flex; align-items: center; }
+.registro-links > summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.registro-links > summary::-webkit-details-marker { display: none; }
+.registro-links > summary h2 { margin: 0; }
+.registro-links > summary::after { content: "▾"; color: var(--text-muted); transition: transform .15s; }
+.registro-links[open] > summary::after { transform: rotate(180deg); }
+.registro-grupo { margin-top: 14px; font-weight: 600; font-size: 13px; }
 @media (max-width: 720px) { .share-row { grid-template-columns: 1fr; } }
 /* Análisis de creatividades (Cuentas y Medios → Anuncios): miniatura, conjunto y métricas con una columna de color por métrica. */
 table.crea-table { table-layout: auto; }

@@ -42,6 +42,15 @@ export const AREA_LABEL: Record<NovedadArea, string> = {
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: "2026-12-11-cuentas-registro-de-links",
+    fecha: "2026-12-11",
+    tipo: "nuevo",
+    area: "finanzas",
+    titulo: "Cuentas: registro de todos los links para clientes",
+    detalle: "Debajo de «Compartir con el cliente» hay un desplegable (cerrado de entrada) con todos los links activos, agrupados por cliente, para copiarlos o abrirlos desde un solo lugar.",
+    ruta: "/cuentas",
+  },
+  {
     id: "2026-12-11-cuentas-selector-unico-este-mes",
     fecha: "2026-12-11",
     tipo: "mejora",

@@ -12,7 +12,7 @@ import { direccionDelLink, MAX_LINKS_POR_ALCANCE, type LinkCompartido, type Tipo
 const fmtFecha = (iso: string) => new Date(iso).toLocaleDateString("es-AR", { timeZone: "America/Argentina/Buenos_Aires", day: "numeric", month: "short", year: "numeric" });
 const clean = (err: any) => String(err?.message || err).replace(/^HTTP \d+ — /, "");
 
-export default function CompartirCard({ tipo, id, etiqueta }: { tipo: TipoAlcance; id: string; etiqueta: string }) {
+export default function CompartirCard({ tipo, id, etiqueta, onCambio }: { tipo: TipoAlcance; id: string; etiqueta: string; onCambio?: () => void }) {
   const [links, setLinks] = useState<LinkCompartido[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
@@ -38,6 +38,7 @@ export default function CompartirCard({ tipo, id, etiqueta }: { tipo: TipoAlcanc
     try {
       await fetchJson(`/api/cuentas/compartir`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ tipo, id, etiqueta }) });
       cargar();
+      onCambio?.();
     } catch (e) {
       setError(clean(e));
     } finally {
@@ -52,6 +53,7 @@ export default function CompartirCard({ tipo, id, etiqueta }: { tipo: TipoAlcanc
     try {
       await fetchJson(`/api/cuentas/compartir?${new URLSearchParams({ token: l.token })}`, { method: "DELETE" });
       cargar();
+      onCambio?.();
     } catch (e) {
       setError(clean(e));
     } finally {
