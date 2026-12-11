@@ -4,12 +4,14 @@ import assert from "node:assert/strict";
 import { guardarPreferencia, leerPreferencia, menuIgual, menuNormalizado, moverClave, opcionesDe, opcionesDelMenu, ordenarClaves } from "../lib/menu";
 
 const claves = (o: { key: string }[]) => o.map((x) => x.key);
-const TODO = opcionesDe({ pages: ["finanzas", "campanas", "web"], admin: true });
+const TODO = opcionesDe({ pages: ["finanzas", "cuentas", "campanas", "web"], admin: true });
 
 test("opciones: cada persona recibe solo lo que ya puede abrir, en el orden de siempre", () => {
   assert.deepEqual(claves(TODO), ["finanzas", "medios", "cuentas", "cortes", "equivalencias", "web", "usuarios"]);
   assert.deepEqual(claves(opcionesDe({ pages: ["campanas", "alertas"], admin: false })), ["medios"]);
   assert.deepEqual(claves(opcionesDe({ pages: ["web"], admin: false })), ["web"]);
+  assert.deepEqual(claves(opcionesDe({ pages: ["cuentas"], admin: false })), ["cuentas"]);
+  assert.deepEqual(claves(opcionesDe({ pages: ["finanzas"], admin: false })), ["finanzas", "cortes", "equivalencias"]);
   assert.deepEqual(claves(opcionesDe({ pages: [], admin: true })), ["usuarios"]);
   assert.deepEqual(claves(opcionesDe({ pages: [], admin: false })), []);
   assert.equal(opcionesDe({ pages: ["anuncios"], admin: false })[0].href, "/medios/anuncios");

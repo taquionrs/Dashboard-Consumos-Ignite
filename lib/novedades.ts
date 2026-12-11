@@ -42,6 +42,16 @@ export const AREA_LABEL: Record<NovedadArea, string> = {
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: "2026-12-11-usuarios-perfiles-cuentas-web",
+    fecha: "2026-12-11",
+    tipo: "nuevo",
+    area: "general",
+    titulo: "Usuarios: permiso propio para Cuentas y perfiles Cuentas y Web",
+    detalle:
+      "En /usuarios, al dar de alta hay dos perfiles nuevos: «Cuentas» y «Web». Cuentas ahora tiene su propia casilla, separada de Finanzas, así se puede dar acceso solo a Cuentas sin mostrar Finanzas, Cortes ni Equivalencias. Quienes ya tenían Finanzas siguen viendo Cuentas: no pierden nada.",
+    ruta: "/usuarios",
+  },
+  {
     id: "2026-12-11-creatividades-solo-activas",
     fecha: "2026-12-11",
     tipo: "mejora",

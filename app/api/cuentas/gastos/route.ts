@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 /**
  * Gastos fuera de las plataformas de la vista Cuentas (UGC, envíos, shooting...). Los maneja quien tiene la
- * página Finanzas: lo exige middleware.ts y se vuelve a verificar acá. La lista se lee con GET /api/cuentas.
+ * página Cuentas: lo exige middleware.ts y se vuelve a verificar acá. La lista se lee con GET /api/cuentas.
  *
  * POST   { fecha, lineaId, categoria, detalle, campana?, monto }        → alta
  * PUT    { id, fecha, lineaId, categoria, detalle, campana?, monto }    → cambio
@@ -23,7 +23,7 @@ const NO_STORE = { "Cache-Control": "no-store" };
 const fail = (status: number, error: string) => NextResponse.json({ error }, { status, headers: NO_STORE });
 
 function guard(request: Request) {
-  if (!readSession(request.headers).pages.includes("finanzas")) return fail(403, "Esta pantalla es para quien tiene la página Finanzas.");
+  if (!readSession(request.headers).pages.includes("cuentas")) return fail(403, "Esta pantalla es para quien tiene la página Cuentas.");
   if (!readStoreConfig()) return fail(503, CUENTAS_NOT_CONFIGURED);
   return null;
 }

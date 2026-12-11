@@ -8,7 +8,7 @@
 // Páginas y permisos
 // ---------------------------------------------------------------------------
 
-export type PageKey = "finanzas" | "campanas" | "anuncios" | "comparacion" | "alertas" | "web";
+export type PageKey = "finanzas" | "cuentas" | "campanas" | "anuncios" | "comparacion" | "alertas" | "web";
 
 export interface PageDef {
   key: PageKey;
@@ -22,6 +22,7 @@ export interface PageDef {
 /** En este orden se elige la pantalla de inicio de cada usuario. */
 export const PAGES: PageDef[] = [
   { key: "finanzas", label: "Finanzas", path: "/", apis: ["/api/spend", "/api/finance-budget"] },
+  { key: "cuentas", label: "Cuentas", path: "/cuentas", apis: ["/api/cuentas"] },
   { key: "campanas", label: "Medios · Campañas", path: "/medios", apis: ["/api/campaigns"] },
   { key: "anuncios", label: "Medios · Anuncios", path: "/medios/anuncios", apis: ["/api/ads"] },
   { key: "comparacion", label: "Medios · Comparación", path: "/medios/comparacion", apis: ["/api/platform-comparison"] },
@@ -34,7 +35,9 @@ export const MEDIOS_PAGES: PageKey[] = ["campanas", "anuncios", "comparacion", "
 /** Perfiles sugeridos al dar de alta (atajos en /usuarios; lo que se guarda son las páginas). */
 export const PROFILES: { label: string; pages: PageKey[] }[] = [
   { label: "Finanzas", pages: ["finanzas"] },
+  { label: "Cuentas", pages: ["cuentas"] },
   { label: "Medios/Ignite", pages: MEDIOS_PAGES },
+  { label: "Web", pages: ["web"] },
 ];
 
 export const USERS_PATH = "/usuarios";
@@ -48,9 +51,8 @@ const EQUIVALENCIAS_API = "/api/equivalencias";
 export const CORTES_PATH = "/cortes";
 const CORTES_API = "/api/cortes";
 
-/** Cuentas (gasto por marca, ocasión y objetivo contra el presupuesto del año): también para quien tiene la página Finanzas. */
+/** Cuentas (gasto por marca, ocasión y objetivo contra el presupuesto del año, creatividades, orgánico y links para clientes): tiene su propia página de permiso (PAGES, "cuentas"). */
 export const CUENTAS_PATH = "/cuentas";
-const CUENTAS_API = "/api/cuentas";
 
 /**
  * Únicas rutas sin SSO: las llama un cron de vercel.json, no una persona, y
@@ -92,7 +94,6 @@ export function requiredAccess(pathname: string): PageKey | "admin" | "any" | "d
   }
   if (underPath(pathname, EQUIVALENCIAS_PATH) || underPath(pathname, EQUIVALENCIAS_API)) return "finanzas";
   if (underPath(pathname, CORTES_PATH) || underPath(pathname, CORTES_API)) return "finanzas";
-  if (underPath(pathname, CUENTAS_PATH) || underPath(pathname, CUENTAS_API)) return "finanzas";
   if (underPath(pathname, "/web") || underPath(pathname, "/api/web")) return "web";
   if (underPath(pathname, USERS_PATH) || underPath(pathname, USERS_API)) return "admin";
   return pathname.startsWith("/api/") ? "deny" : "any";

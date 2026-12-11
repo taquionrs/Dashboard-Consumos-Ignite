@@ -25,6 +25,8 @@ const STORE = "registro de usuarios";
 
 export interface UserRecord extends Access {
   email: string;
+  /** 2 = ya tiene la página «Cuentas» como permiso propio (los registros anteriores la heredan de «Finanzas», ver parseRecord). */
+  v?: number;
   createdAt: string;
   createdBy: string;
   updatedAt: string;
@@ -58,12 +60,16 @@ const pipeline = (cmds: Cmd[]) => redisPipeline(store(), cmds, STORE);
 
 const sortPages = (pages: PageKey[]) => PAGE_KEYS.filter((k) => pages.includes(k));
 
-function parseRecord(raw: unknown): UserRecord | null {
+export function parseRecord(raw: unknown): UserRecord | null {
   if (typeof raw !== "string") return null;
   try {
     const r = JSON.parse(raw);
     if (!r || typeof r.email !== "string") return null;
-    return { ...r, pages: sortPages(Array.isArray(r.pages) ? r.pages : []), admin: r.admin === true };
+    let pages: PageKey[] = Array.isArray(r.pages) ? r.pages : [];
+    // Antes Cuentas formaba parte de Finanzas: los registros viejos (sin v: 2) que tenían Finanzas siguen entrando a Cuentas.
+    // Al guardarlos de nuevo quedan con v: 2 y desde ahí la casilla «Cuentas» manda sola.
+    if (r.v !== 2 && pages.includes("finanzas") && !pages.includes("cuentas")) pages = [...pages, "cuentas"];
+    return { ...r, pages: sortPages(pages), admin: r.admin === true };
   } catch {
     return null;
   }
@@ -153,6 +159,7 @@ export async function saveUser(input: UserInput, actor: string): Promise<UserRec
   const by = normalizeEmail(actor);
   const rec: UserRecord = {
     email: input.email,
+    v: 2,
     pages: input.pages,
     admin: input.admin,
     createdAt: prev?.createdAt ?? now,

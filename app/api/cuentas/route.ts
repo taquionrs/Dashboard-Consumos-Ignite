@@ -16,7 +16,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 90; // ver WINDSOR_TIMEOUT_MS en lib/windsorFetch.ts
 
 /**
- * Vista Cuentas (pantalla /cuentas). La usa quien tiene la página Finanzas:
+ * Vista Cuentas (pantalla /cuentas). La usa quien tiene la página Cuentas:
  * lo exige middleware.ts y se vuelve a verificar acá.
  *
  * GET ?range=…[&from=…&to=…][&cuenta=<accountId>][&cliente=<id>]
@@ -32,9 +32,9 @@ const NO_STORE = { "Cache-Control": "no-store" };
 const PERIODO_PLAN = "plan";
 
 function forbidden(request: Request) {
-  return readSession(request.headers).pages.includes("finanzas")
+  return readSession(request.headers).pages.includes("cuentas")
     ? null
-    : NextResponse.json({ error: "Esta pantalla es para quien tiene la página Finanzas." }, { status: 403, headers: NO_STORE });
+    : NextResponse.json({ error: "Esta pantalla es para quien tiene la página Cuentas." }, { status: 403, headers: NO_STORE });
 }
 
 export async function GET(request: Request) {

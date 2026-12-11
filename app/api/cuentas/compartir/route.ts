@@ -7,7 +7,7 @@ import { clientePorId } from "@/lib/clientesComunidades";
 export const dynamic = "force-dynamic";
 
 /**
- * Links para compartir con un cliente (ver lib/compartirCore.ts). Los maneja quien tiene la página Finanzas (como el resto de Cuentas).
+ * Links para compartir con un cliente (ver lib/compartirCore.ts). Los maneja quien tiene la página Cuentas (como el resto de Cuentas).
  *
  *   GET    ?tipo=cliente|cuenta&id=…                 → links activos de ese alcance
  *   POST   { tipo, id, etiqueta? }                   → crea un link nuevo (hasta 5 activos por alcance)
@@ -20,7 +20,7 @@ const NO_STORE = { "Cache-Control": "no-store" };
 const fail = (status: number, error: string) => NextResponse.json({ error }, { status, headers: NO_STORE });
 
 function forbidden(request: Request) {
-  return readSession(request.headers).pages.includes("finanzas") ? null : fail(403, "Esta pantalla es para quien tiene la página Finanzas.");
+  return readSession(request.headers).pages.includes("cuentas") ? null : fail(403, "Esta pantalla es para quien tiene la página Cuentas.");
 }
 
 function alcanceDe(tipo: unknown, id: unknown) {
