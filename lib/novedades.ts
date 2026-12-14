@@ -42,6 +42,15 @@ export const AREA_LABEL: Record<NovedadArea, string> = {
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: "2026-12-14-cuentas-segmentacion-meta",
+    fecha: "2026-12-14",
+    tipo: "nuevo",
+    area: "finanzas",
+    titulo: "Cuentas: segmentación de Meta por conjunto de anuncios",
+    detalle: "Debajo del análisis de creatividades hay una sección nueva con lo que está configurado en Meta para cada conjunto: edad, género, ubicaciones, intereses, audiencias y dónde se muestra. Es solo interna: no aparece en el link que se comparte con clientes.",
+    ruta: "/cuentas",
+  },
+  {
     id: "2026-12-11-cuentas-registro-de-links",
     fecha: "2026-12-11",
     tipo: "nuevo",

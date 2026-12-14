@@ -6,6 +6,7 @@ import ClienteAnuncios from "./ClienteAnuncios";
 import CreatividadesCard from "./CreatividadesCard";
 import CompartirCard from "./CompartirCard";
 import RegistroLinksCard from "./RegistroLinksCard";
+import SegmentacionCard from "./SegmentacionCard";
 import { PageHeader } from "./PageChrome";
 import { ErrorPanel, LoadingPanel } from "./StatusUI";
 import { fetchJson } from "@/lib/clientFetch";
@@ -211,6 +212,14 @@ export default function CuentasView({ session }: { session: Session }) {
       {data && !loading && (
         <CreatividadesCard
           ruta="/api/cuentas/creatividades"
+          rangeQs={new URLSearchParams({ range: "custom", from: data.periodo.desde, to: data.periodo.hasta }).toString()}
+          cliente={cliente?.id ?? null}
+          cuenta={cliente ? null : data.cuenta}
+        />
+      )}
+
+      {data && !loading && (
+        <SegmentacionCard
           rangeQs={new URLSearchParams({ range: "custom", from: data.periodo.desde, to: data.periodo.hasta }).toString()}
           cliente={cliente?.id ?? null}
           cuenta={cliente ? null : data.cuenta}
