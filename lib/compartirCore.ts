@@ -78,7 +78,8 @@ export function validarAlcance(a: Alcance): { ok: true; alcance: Alcance } | { o
 
 /** Lo que sale hacia el navegador del cliente: sin identificadores ni nombres de cuenta, solo lo que la tabla muestra. */
 export function paraElCliente(items: Creatividad[]): Creatividad[] {
-  return items.map((c) => ({ ...c, accountId: "", accountName: "", campaignId: "", adsetId: "" }));
+  // Hook rate, hold rate y sus datos son análisis interno de los videos: no salen hacia el cliente.
+  return items.map((c) => ({ ...c, accountId: "", accountName: "", campaignId: "", adsetId: "", plays3s: undefined, thruplays: undefined, hook: undefined, hold: undefined }));
 }
 
 /** Dirección del link para mandarle al cliente. */

@@ -42,6 +42,15 @@ export const AREA_LABEL: Record<NovedadArea, string> = {
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: "2026-12-16-creatividades-hook-hold",
+    fecha: "2026-12-16",
+    tipo: "nuevo",
+    area: "medios",
+    titulo: "Creatividades: Hook rate, Hold rate y qué hacer con cada video",
+    detalle: "La tabla de creatividades (Cuentas y Medios → Anuncios) suma, para los videos, el Hook rate (cuántos frenan el scroll y miran 3 segundos) y el Hold rate (cuántos de esos llegan a los 15 segundos), con la recomendación del reporte de pauta: escalar, reeditar el desarrollo, cambiar la apertura o pausar. Es solo interno: no aparece en el link del cliente.",
+    ruta: "/cuentas",
+  },
+  {
     id: "2026-12-16-web-sin-robots",
     fecha: "2026-12-16",
     tipo: "mejora",
