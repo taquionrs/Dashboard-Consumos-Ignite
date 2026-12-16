@@ -4,13 +4,17 @@ import { LANDINGS } from "@/lib/web/catalog";
 import { funnel } from "@/lib/web/metrics";
 import { landingOptions, parse, type Params } from "@/lib/web/range";
 import { fetchEvents } from "@/lib/web/store";
+import { separarRobots } from "@/lib/web/robots";
+import WebRobotsNota from "@/app/components/WebRobotsNota";
 import { pct } from "@/lib/web/stats";
 
 export const dynamic = "force-dynamic";
 
 export default async function Embudo({ searchParams }: { searchParams: Params }) {
-  const { days, from, to, landing } = parse(searchParams);
-  const events = await fetchEvents({ from, to, landing });
+  const { days, from, to, landing, incluirRobots } = parse(searchParams);
+  const todos = await fetchEvents({ from, to, landing });
+  const { limpios, robots } = separarRobots(todos);
+  const events = incluirRobots ? todos : limpios;
   const list = landing ? LANDINGS.filter((l) => l.slug === landing) : LANDINGS;
 
   return (
@@ -22,6 +26,8 @@ export default async function Embudo({ searchParams }: { searchParams: Params })
         </div>
         <Suspense><Filters landings={landingOptions} /></Suspense>
       </div>
+
+      <WebRobotsNota robots={robots} incluidos={incluirRobots} params={searchParams} />
 
       <div className="grid2">
         {list.map((l) => {

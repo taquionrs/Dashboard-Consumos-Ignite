@@ -51,6 +51,15 @@ export const NOVEDADES: Novedad[] = [
     ruta: "/cuentas",
   },
   {
+    id: "2026-12-16-web-sin-robots",
+    fecha: "2026-12-16",
+    tipo: "mejora",
+    area: "general",
+    titulo: "Web: las visitas de robots quedan afuera de Resumen, Origen y Embudo",
+    detalle: "Había visitantes de EE. UU. que entraban a todas las landings juntas, todos los días a la misma hora y sin origen: un monitor automático, no público. Ahora se dejan afuera (con un aviso arriba y un botón para incluirlos) y las conversiones reflejan a las personas. En «Qué tocan», los clics sin identificar se marcan como tales.",
+    ruta: "/web/resumen",
+  },
+  {
     id: "2026-12-14-cuentas-segmentacion-meta",
     fecha: "2026-12-14",
     tipo: "nuevo",

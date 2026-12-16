@@ -7,17 +7,23 @@ import { byCountry, bySource } from "@/lib/web/metrics";
 import { pct } from "@/lib/web/stats";
 import { parseWebParams, type WebParams } from "@/lib/web/range";
 import { fetchEventos } from "@/lib/web/store";
+import { separarRobots } from "@/lib/web/robots";
+import WebRobotsNota from "../../components/WebRobotsNota";
 
 export const dynamic = "force-dynamic";
 
 export default async function OrigenPage({ searchParams }: { searchParams: WebParams }) {
   const session = readSession(headers());
-  const { days, from, to, landing } = parseWebParams(searchParams);
+  const { days, from, to, landing, incluirRobots } = parseWebParams(searchParams);
+  let robots = 0;
   let error = "";
   let rows: ReturnType<typeof bySource> = [];
   let countries: ReturnType<typeof byCountry> = [];
   try {
-    const events = await fetchEventos({ from, to, landing });
+    const todos = await fetchEventos({ from, to, landing });
+    const sep = separarRobots(todos);
+    robots = sep.robots;
+    const events = incluirRobots ? todos : sep.limpios;
     rows = bySource(events);
     countries = byCountry(events);
   } catch (e) {
@@ -39,10 +45,13 @@ export default async function OrigenPage({ searchParams }: { searchParams: WebPa
             <option value="30">Últimos 30 días</option>
             <option value="90">Últimos 90 días</option>
           </select>
+          {incluirRobots && <input type="hidden" name="robots" value="1" />}
           <button className="btn primary" type="submit">Ver</button>
         </form>
 
         {error && <div className="card"><h2>No se pudieron cargar los datos</h2><p className="card-sub">{error}</p></div>}
+
+        {!error && <WebRobotsNota robots={robots} incluidos={incluirRobots} params={searchParams} />}
 
         {!error && (
           <>

@@ -5,6 +5,8 @@ import { LANDINGS, goalLabel } from "@/lib/web/catalog";
 import { byDay, byTarget, summary } from "@/lib/web/metrics";
 import { landingOptions, nameOf, parse, EVENT_LABEL, type Params } from "@/lib/web/range";
 import { fetchEvents } from "@/lib/web/store";
+import { separarRobots } from "@/lib/web/robots";
+import WebRobotsNota from "@/app/components/WebRobotsNota";
 import { pct } from "@/lib/web/stats";
 
 const n = (x: number) => x.toLocaleString("es-AR");
@@ -12,8 +14,10 @@ const n = (x: number) => x.toLocaleString("es-AR");
 export const dynamic = "force-dynamic";
 
 export default async function Resumen({ searchParams }: { searchParams: Params }) {
-  const { days, from, to, landing } = parse(searchParams);
-  const events = await fetchEvents({ from, to });
+  const { days, from, to, landing, incluirRobots } = parse(searchParams);
+  const todos = await fetchEvents({ from, to });
+  const { limpios, robots } = separarRobots(todos);
+  const events = incluirRobots ? todos : limpios;
   const mine = landing ? events.filter((e) => e.client === landing) : events;
   const s = summary(mine);
 
@@ -26,6 +30,8 @@ export default async function Resumen({ searchParams }: { searchParams: Params }
         </div>
         <Suspense><Filters landings={landingOptions} /></Suspense>
       </div>
+
+      <WebRobotsNota robots={robots} incluidos={incluirRobots} params={searchParams} />
 
       <div className="kpis">
         <div className="card kpi"><div className="lbl">Visitantes</div><div className="val">{n(s.visitors)}</div><div className="sub">{n(s.pageviews)} visitas en total</div></div>
@@ -79,7 +85,7 @@ export default async function Resumen({ searchParams }: { searchParams: Params }
                   <td><b>{r.target === "video" ? "Un video de YouTube" : r.target}</b></td>
                   {!landing && <td>{nameOf(r.landing)}</td>}
                   <td className="muted">{EVENT_LABEL[r.event] ?? r.event}</td>
-                  <td className="num">{n(r.clicks)}</td><td className="num">{n(r.people)}</td>
+                  <td className="num">{n(r.clicks)}</td><td className="num" title={r.people === 0 ? "Estos clics no traían la identificación del visitante (por ejemplo, un navegador que bloquea cookies)." : undefined}>{r.people === 0 ? <span className="muted">sin identificar</span> : n(r.people)}</td>
                 </tr>
               ))}
               {mine.length === 0 && <tr><td colSpan={5} className="muted">Todavía no hay datos en este período.</td></tr>}
