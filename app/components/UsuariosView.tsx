@@ -4,20 +4,30 @@ import { useEffect, useState } from "react";
 import { PageHeader } from "./PageChrome";
 import { fetchJson } from "@/lib/clientFetch";
 import { PAGES, PROFILES, type PageKey, type Session } from "@/lib/access";
+import { ADMINISTRADO_EN_GLUON } from "@/lib/accesoCore";
+import type { Siembra } from "@/lib/accesoPuente";
 import type { AuditEntry, UserRecord } from "@/lib/users";
 
 /**
  * Gestión de usuarios (solo administradores): quién entra a Pulso y a qué
  * páginas. Cloudflare deja iniciar sesión a cualquier cuenta @taquion.com.ar;
  * lo que ve cada una lo define esta pantalla. Datos: /api/users.
+ *
+ * Cuando los accesos pasan a administrarse desde Taquion Gluon (`central`), la
+ * pantalla deja de mostrar la lista y solo avisa dónde se administran: una
+ * lista que ya no decide se leería como si todavía valiera.
  */
 
 interface UsersResponse {
   configured: boolean;
+  /** Los accesos se administran desde Taquion Gluon: esta lista ya no decide. */
+  central?: boolean;
   users: UserRecord[];
   audit: AuditEntry[];
   fixedAdmins: string[];
   domains: string[];
+  /** Viene solo si Pulso ya está conectado a la base «equipo» y la central todavía no manda: la última copia de esta lista que le llegó. */
+  siembra?: Siembra | null;
 }
 
 interface Draft {
@@ -130,7 +140,35 @@ export default function UsuariosView({ session }: { session: Session }) {
         </div>
       )}
 
-      {data?.configured && (
+      {data?.central && (
+        <section className="card">
+          <div className="card-head">
+            <div>
+              <h2>{ADMINISTRADO_EN_GLUON}</h2>
+              <div className="card-sub">
+                Quién entra a Pulso y qué secciones ve lo define ahí quien lidera Ignite. Esta pantalla ya no da ni quita accesos.
+              </div>
+            </div>
+          </div>
+          {data.fixedAdmins.length > 0 && (
+            <p style={{ margin: 0, fontSize: 12.5, color: "var(--text-muted)" }}>
+              Acceso de emergencia de Tecnología (ADMIN_EMAILS), que entra aunque Gluon no responda: {data.fixedAdmins.join(", ")}.
+            </p>
+          )}
+        </section>
+      )}
+      {data && !data.central && data.siembra !== undefined && (
+        <div className="mock-note">
+          <span className="tq-arrow">↘</span>{" "}
+          <span>
+            <b>Pulso ya le copia esta lista a Taquion Gluon</b>{" "}
+            {data.siembra ? `(última copia: ${fmtDateTime(data.siembra.at)}).` : "(todavía no llegó la primera copia)."} Las altas se copian solas, a
+            más tardar en una hora; los cambios y las bajas no. Cuando los accesos pasen a administrarse desde Gluon, esta pantalla deja de usarse.
+          </span>
+        </div>
+      )}
+
+      {data?.configured && !data.central && (
         <section className="card">
           <div className="card-head">
             <div>
@@ -167,7 +205,7 @@ export default function UsuariosView({ session }: { session: Session }) {
         </section>
       )}
 
-      {data && (
+      {data && !data.central && (
         <section className="card">
           <div className="card-head">
             <div>
@@ -265,7 +303,7 @@ export default function UsuariosView({ session }: { session: Session }) {
         </section>
       )}
 
-      {data && data.audit.length > 0 && (
+      {data && !data.central && data.audit.length > 0 && (
         <section className="card">
           <div className="card-head">
             <div>

@@ -17,6 +17,10 @@ import { readStoreConfig, redisPipeline, type Cmd, type StoreConfig } from "./re
  *   pulso:users:audit   lista de AuditEntry (más nuevas primero, se guardan MAX_AUDIT)
  *
  * Corre también en el runtime Edge (middleware.ts → resolveAccess).
+ *
+ * Cuando los accesos se administran desde Taquion Gluon (lib/accesoCore.ts) este
+ * registro deja de decidir: queda como estaba el día del pase y /api/users ya no
+ * lo escribe.
  */
 
 const K = { users: "pulso:users", audit: "pulso:users:audit" };
@@ -75,6 +79,15 @@ export function parseRecord(raw: unknown): UserRecord | null {
   }
 }
 
+/** El comando que lee el registro de `email`. Lo usa también lib/accesoPuente.ts, que lo pide junto con lo que guarda de la base «equipo». */
+export const userCmd = (email: string): Cmd => ["HGET", K.users, email];
+
+/** Los permisos que da un registro tal como está guardado, o null si no hay registro o no habilita nada. */
+export function accessOf(raw: unknown): Access | null {
+  const rec = parseRecord(raw);
+  return rec && (rec.pages.length > 0 || rec.admin) ? { pages: rec.pages, admin: rec.admin } : null;
+}
+
 // Permisos por email: evita una consulta a Redis en cada pedido (imágenes,
 // datos). Un alta, cambio o baja rige como mucho ACCESS_CACHE_MS después.
 const ACCESS_CACHE_MS = 10 * 1000;
@@ -87,9 +100,8 @@ export async function resolveAccess(rawEmail: string): Promise<Access | null> {
 
   const hit = accessCache.get(email);
   if (hit && hit.until > Date.now()) return hit.access;
-  const [raw] = await pipeline([["HGET", K.users, email]]);
-  const rec = parseRecord(raw);
-  const access = rec && (rec.pages.length > 0 || rec.admin) ? { pages: rec.pages, admin: rec.admin } : null;
+  const [raw] = await pipeline([userCmd(email)]);
+  const access = accessOf(raw);
   if (accessCache.size > 500) accessCache.clear();
   accessCache.set(email, { access, until: Date.now() + ACCESS_CACHE_MS });
   return access;

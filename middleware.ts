@@ -8,6 +8,7 @@ import {
   devSession,
   homePath,
   htmlPage,
+  INTERNAL_ACCESS_PATH,
   isPublicShare,
   PAGES_HEADER,
   readAuthSettings,
@@ -17,16 +18,24 @@ import {
   verifyCookie,
   type Session,
 } from "@/lib/auth";
-import { resolveAccess, UsersError } from "@/lib/users";
+import { MENSAJE_SIN_VERIFICAR, mensajeSinAcceso } from "@/lib/accesoCore";
+import { porLaRuta, resolverAcceso } from "@/lib/accesoPuente";
+import { UsersError } from "@/lib/users";
 
 /**
  * Login con SSO y permisos por página para TODO Pulso — pantallas y /api/* —
- * salvo las rutas de cron (CRON_PATHS; se protegen con CRON_SECRET) y
- * /auth/* (el login mismo). Reglas en lib/auth.ts, usuarios en lib/users.ts.
+ * salvo las rutas de cron (CRON_PATHS; se protegen con CRON_SECRET), la ruta
+ * interna (INTERNAL_ACCESS_PATH; se protege con una firma) y /auth/* (el login
+ * mismo). Reglas en lib/auth.ts, usuarios en lib/users.ts.
  *
  * - Sin sesión: las pantallas van al login de Cloudflare; /api/* responde 401.
- * - Con sesión pero fuera del registro de usuarios: aviso "sin acceso" / 403.
+ * - Con sesión pero sin acceso: aviso "sin acceso" / 403.
  * - Sin permiso para esa página: lleva a la primera página que sí tiene; /api/* 403.
+ *
+ * Quién tiene acceso y a qué páginas lo decide el registro de usuarios de Pulso
+ * o, cuando los accesos se administran desde Taquion Gluon, la base central
+ * «equipo»: la tabla completa está en decidirAcceso (lib/accesoCore.ts). Sin
+ * EQUIPO_DATABASE_URL es el registro de Pulso, como siempre.
  */
 
 // Los archivos de build (_next/static, _next/image) quedan fuera: son código del
@@ -40,6 +49,8 @@ const LOGOUT_LINK = { href: "/auth/logout", label: "Cerrar sesión y entrar con 
 export async function middleware(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
   if (CRON_PATHS.includes(pathname)) return NextResponse.next();
+  // La pregunta de este mismo middleware a la base «equipo»: llega sin sesión y la ruta exige su firma (ver lib/accesoPuente.ts).
+  if (pathname === INTERNAL_ACCESS_PATH) return NextResponse.next();
   // Links para clientes: sin login, cada ruta valida su propio código (ver isPublicShare en lib/access.ts).
   if (isPublicShare(pathname)) return NextResponse.next();
   const isApi = pathname.startsWith("/api/");
@@ -68,22 +79,30 @@ export async function middleware(request: NextRequest) {
     if (!dev) return deny(isApi, 503, "Pulso no está disponible", AUTH_NOT_CONFIGURED);
     session = dev;
   } else {
-    const cookie = await verifyCookie<{ email?: unknown }>(request.cookies.get(SESSION_COOKIE)?.value, settings.sessionSecret);
+    const cookie = await verifyCookie<{ email?: unknown; iat?: unknown }>(request.cookies.get(SESSION_COOKIE)?.value, settings.sessionSecret);
     const email = typeof cookie?.email === "string" ? cookie.email : "";
     if (!email) {
       if (isApi || request.method !== "GET") return json(401, "No iniciaste sesión o la sesión venció. Recargá la página para volver a ingresar.");
       return NextResponse.redirect(new URL(`/auth/login?next=${encodeURIComponent(pathname + search)}`, request.url));
     }
-    let access;
+    let decision;
     try {
-      access = await resolveAccess(email);
+      decision = await resolverAcceso(email, {
+        preguntar: porLaRuta(request.nextUrl.origin),
+        // Cuándo se emitió la cookie: con la central caída, lo último que dijo vale solo para una sesión que ya existía.
+        sesionDesde: typeof cookie?.iat === "number" ? cookie.iat * 1000 : undefined,
+      });
     } catch (err: any) {
       return deny(isApi, err instanceof UsersError ? err.status : 503, "Pulso no está disponible", String(err?.message || err));
     }
-    if (!access) {
-      return deny(isApi, 403, "Sin acceso a Pulso", `La cuenta ${email} no tiene acceso a Pulso. Pedile el alta a un administrador.`, [LOGOUT_LINK]);
+    if (!decision.entra) {
+      if (decision.motivo === "sin-verificar") {
+        // Un href vacío es «esta misma dirección»: recarga sin copiar al aviso la ruta que escribió quien hizo el pedido.
+        return deny(isApi, 503, "Pulso no está disponible", MENSAJE_SIN_VERIFICAR, [{ href: "", label: "Reintentar" }]);
+      }
+      return deny(isApi, 403, "Sin acceso a Pulso", mensajeSinAcceso(email, decision.manda), [LOGOUT_LINK]);
     }
-    session = { email, ...access };
+    session = { email, pages: decision.pages, admin: decision.admin };
   }
 
   const needed = requiredAccess(pathname);

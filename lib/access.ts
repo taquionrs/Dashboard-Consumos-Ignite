@@ -64,6 +64,13 @@ export const CUENTAS_PATH = "/cuentas";
 export const CRON_PATHS = ["/api/cron/notify", "/api/cron/calentar"];
 
 /**
+ * La pregunta del propio middleware a la base central «equipo» (ver lib/accesoPuente.ts). El middleware corre en Edge y no puede abrir
+ * una conexión de Postgres, así que le pregunta a esta ruta, que corre en Node. Pasa sin sesión porque la llama el middleware, no una
+ * persona: la ruta exige una firma que solo él puede hacer, y sin ella responde 401. Ruta exacta: nada más cuelga de acá.
+ */
+export const INTERNAL_ACCESS_PATH = "/api/interno/acceso";
+
+/**
  * Links para clientes (ver lib/compartirCore.ts): la pantalla /compartido/<código> y su ruta de datos /api/compartido/<código>/creatividades
  * se abren SIN login. Es lo único de Pulso abierto a personas de afuera, y por eso la lista es corta y exacta: cada una valida el código
  * contra los links activos y solo devuelve lo del alcance de ese link. Nada más cuelga de estos prefijos.
@@ -75,7 +82,10 @@ export const AUTH_PREFIX = "/auth/";
 
 export interface Access {
   pages: PageKey[];
-  /** Puede dar de alta, cambiar y quitar usuarios en /usuarios. */
+  /**
+   * Abre /usuarios. Mientras decide la lista de Pulso, ahí da de alta, cambia y quita usuarios. Cuando los accesos se administran
+   * desde Taquion Gluon es el nivel «admin» de la central (ve todas las secciones) y la pantalla solo avisa dónde se administran.
+   */
   admin: boolean;
 }
 
