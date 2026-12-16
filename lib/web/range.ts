@@ -1,6 +1,6 @@
 import { LANDINGS, landingBySlug } from "./catalog";
 
-export type Params = { landing?: string; range?: string };
+export type Params = { landing?: string; range?: string; robots?: string };
 
 export function parse(p: Params) {
   const days = [7, 30, 90].includes(Number(p.range)) ? Number(p.range) : 30;
@@ -9,7 +9,9 @@ export function parse(p: Params) {
   from.setUTCHours(0, 0, 0, 0);
   from.setUTCDate(from.getUTCDate() - (days - 1));
   const landing = landingBySlug(p.landing || "") ? p.landing : undefined;
-  return { days, from, to, landing };
+  /** robots=1 en el link: contar también las visitas que parecen robots (ver lib/web/robots.ts). */
+  const incluirRobots = p.robots === "1";
+  return { days, from, to, landing, incluirRobots };
 }
 
 export const landingOptions = LANDINGS.map((l) => ({ value: l.slug, label: l.name }));
