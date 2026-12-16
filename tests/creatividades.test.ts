@@ -73,3 +73,41 @@ test("marca los anuncios activos y ordena por fecha de creación, los más nuevo
   assert.equal(out[3].activa, undefined);
   assert.ok(out[0].creadaEl?.startsWith("2026-12-01"));
 });
+
+// ---------- Hook rate y Hold rate (videos) ----------
+import { diagnosticoVideo, fusionarVideo } from "../lib/creatividades";
+import { paraElCliente } from "../lib/compartirCore";
+
+test("hook = reproducciones de 3 s ÷ impresiones; hold = ThruPlays ÷ reproducciones de 3 s (como el reporte del Enjambre)", () => {
+  const items = agruparCreatividades([fila({ impressions: 1000 })], false);
+  const [c] = fusionarVideo(items, [{ account_id: "1669338306456901", ad_id: "a1", actions_video_view: 336, video_thruplay_watched_actions_video_view: 50 }]);
+  assert.equal(c.plays3s, 336);
+  assert.equal(c.hook, 33.6);
+  assert.equal(c.hold, (50 / 336) * 100);
+});
+
+test("un anuncio sin reproducciones (imagen) queda sin hook ni hold", () => {
+  const items = agruparCreatividades([fila({}), fila({ ad_id: "a2" })], false);
+  const r = fusionarVideo(items, [{ account_id: "1669338306456901", ad_id: "a1", actions_video_view: 0, video_thruplay_watched_actions_video_view: 0 }]);
+  assert.ok(r.every((c) => c.hook === undefined && c.hold === undefined));
+});
+
+test("diagnóstico con los cortes del reporte (hook 30 %, hold 20 %)", () => {
+  const d = (hook: number, hold: number, impressions = 5000) => diagnosticoVideo({ hook, hold, impressions })?.tono;
+  assert.equal(d(44.8, 39.5), "bien");
+  assert.equal(d(32.8, 10.3), "reeditar");
+  assert.equal(d(29.6, 21.7), "apertura");
+  assert.equal(d(23.5, 15.5), "pausar");
+  assert.equal(d(40, 40, 500), "poco");
+  assert.equal(diagnosticoVideo({ hook: undefined, hold: undefined, impressions: 9000 }), null);
+});
+
+test("el link del cliente no lleva hook ni hold", () => {
+  const items = fusionarVideo(agruparCreatividades([fila({ impressions: 1000 })], false), [{ account_id: "1669338306456901", ad_id: "a1", actions_video_view: 400, video_thruplay_watched_actions_video_view: 100 }]);
+  assert.equal(items[0].hook, 40);
+  const [fuera] = paraElCliente(items);
+  assert.equal(fuera.hook, undefined);
+  assert.equal(fuera.hold, undefined);
+  assert.equal(fuera.plays3s, undefined);
+  assert.equal(fuera.thruplays, undefined);
+});

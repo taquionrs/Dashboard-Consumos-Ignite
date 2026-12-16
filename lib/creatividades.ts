@@ -25,6 +25,15 @@ const CONNECTOR = "facebook";
 const BASE_FIELDS = "account_id,account_name,campaign_id,campaign,adset_id,adset_name,ad_id,ad_name,thumbnail_url,ad_effective_status,ad_created_time,spend,impressions,clicks,reach,frequency";
 const BASE_FIELDS_MINIMOS = BASE_FIELDS.replace("ad_effective_status,ad_created_time,", "");
 const COMPRAS_FIELDS = "actions_offsite_conversion_fb_pixel_purchase,action_values_purchase";
+// Video (capa aparte y no crítica: si Windsor la rechaza, la tabla sale igual sin Hook ni Hold). Campos del catálogo público de Windsor
+// (connectors.windsor.ai/facebook/fields, 2026-12-16): actions_video_view = «3-Second Video Plays»; video_thruplay_watched_actions_video_view = «ThruPlay actions».
+const VIDEO_FIELDS = "account_id,ad_id,actions_video_view,video_thruplay_watched_actions_video_view";
+
+/** Cortes de referencia del reporte de pauta de El Enjambre (dic. 2026): hook 30 %, hold 20 %. */
+export const HOOK_CORTE = 30;
+export const HOLD_CORTE = 20;
+/** Con menos impresiones que esto, el hook y el hold son ruido y no se diagnostica. */
+export const IMPRESIONES_MINIMAS_DIAGNOSTICO = 1000;
 
 export interface Creatividad {
   accountId: string;
@@ -55,6 +64,45 @@ export interface Creatividad {
   frecuencia: number;
   /** Valor de compras ÷ gasto; undefined si no hay valor de compras o no hubo gasto. */
   roas?: number;
+  /** Reproducciones de 3 segundos (solo anuncios de video). */
+  plays3s?: number;
+  /** ThruPlays: vistos hasta los 15 segundos (o completos si duran menos). */
+  thruplays?: number;
+  /** Hook rate, %: reproducciones de 3 s ÷ impresiones. Mide la apertura. undefined si no es video. */
+  hook?: number;
+  /** Hold rate, %: ThruPlays ÷ reproducciones de 3 s. Mide si el desarrollo retiene. undefined si no es video. */
+  hold?: number;
+}
+
+export type DiagnosticoVideo = { tono: "bien" | "reeditar" | "apertura" | "pausar" | "poco"; texto: string };
+
+/** Qué hacer con un video según su hook y su hold (misma lectura que el reporte de pauta). */
+export function diagnosticoVideo(c: Pick<Creatividad, "hook" | "hold" | "impressions">): DiagnosticoVideo | null {
+  if (c.hook === undefined || c.hold === undefined) return null;
+  if (c.impressions < IMPRESIONES_MINIMAS_DIAGNOSTICO) return { tono: "poco", texto: "Pocas impresiones para opinar" };
+  const hookAlto = c.hook >= HOOK_CORTE;
+  const holdAlto = c.hold >= HOLD_CORTE;
+  if (hookAlto && holdAlto) return { tono: "bien", texto: "Funciona: escalar y usar de modelo" };
+  if (hookAlto) return { tono: "reeditar", texto: "Reeditar el desarrollo: acortar y mostrar el punto antes" };
+  if (holdAlto) return { tono: "apertura", texto: "Cambiar solo la apertura (primeros 3 s)" };
+  return { tono: "pausar", texto: "Hook y hold bajos: pausar" };
+}
+
+/** Suma las filas de video por anuncio y calcula hook y hold. Los anuncios sin reproducciones (imágenes) quedan sin esos datos. */
+export function fusionarVideo(items: Creatividad[], rows: any[]): Creatividad[] {
+  const porAnuncio = new Map<string, { plays: number; thru: number }>();
+  for (const r of rows) {
+    const key = `${String(r.account_id ?? "")}:${String(r.ad_id ?? "")}`;
+    const a = porAnuncio.get(key) ?? { plays: 0, thru: 0 };
+    a.plays += num(r.actions_video_view);
+    a.thru += num(r.video_thruplay_watched_actions_video_view);
+    porAnuncio.set(key, a);
+  }
+  return items.map((c) => {
+    const v = porAnuncio.get(`${c.accountId}:${c.adId}`);
+    if (!v || v.plays <= 0) return c;
+    return { ...c, plays3s: v.plays, thruplays: v.thru, hook: c.impressions > 0 ? (v.plays / c.impressions) * 100 : undefined, hold: (v.thru / v.plays) * 100 };
+  });
 }
 
 interface Acum {
@@ -177,7 +225,22 @@ export interface CreatividadesResult {
   failed?: boolean;
 }
 
+/** Suma Hook y Hold a las creatividades. Si Windsor no trae el video, se devuelven tal cual y se avisa. */
+async function conVideo(r: CreatividadesResult, range: ResolvedDateRange): Promise<CreatividadesResult> {
+  if (r.items.length === 0) return r;
+  try {
+    const rows = await fetchWindsorRows(CONNECTOR, VIDEO_FIELDS, range.dateFrom, range.dateTo);
+    return { ...r, items: fusionarVideo(r.items, rows) };
+  } catch (err: any) {
+    return { ...r, warnings: [...r.warnings, `Windsor.ai (Meta Ads, video): no se pudieron traer las reproducciones: Hook rate y Hold rate no están por ahora. Detalle: ${String(err?.message || err).slice(0, 200)}`] };
+  }
+}
+
 export async function fetchMetaCreatividades(range: ResolvedDateRange): Promise<CreatividadesResult> {
+  return conVideo(await fetchMetaCreatividadesBase(range), range);
+}
+
+async function fetchMetaCreatividadesBase(range: ResolvedDateRange): Promise<CreatividadesResult> {
   const warnings: string[] = [];
   if (!process.env.WINDSOR_API_KEY) return { items: [], warnings };
   try {

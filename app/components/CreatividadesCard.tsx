@@ -3,14 +3,14 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { fetchJson } from "@/lib/clientFetch";
 import { ErrorPanel, LoadingPanel } from "./StatusUI";
-import type { Creatividad } from "@/lib/creatividades";
+import { diagnosticoVideo, HOLD_CORTE, HOOK_CORTE, type Creatividad } from "@/lib/creatividades";
 
 /**
  * Análisis de creatividades de Meta: una fila por anuncio, con la miniatura, el conjunto de anuncios y sus resultados.
  * Se usa en Cuentas (ruta /api/cuentas/creatividades) y en Medios → Anuncios (ruta /api/ads/creatividades): cada una con el permiso de su pantalla.
  */
 
-type Clave = "creadaEl" | "spend" | "valorCompras" | "compras" | "roas" | "ctr" | "cpc" | "frecuencia";
+type Clave = "creadaEl" | "spend" | "valorCompras" | "compras" | "roas" | "ctr" | "cpc" | "frecuencia" | "hook" | "hold";
 const POR_PAGINA = 15;
 
 const ARS = (n: number) => n.toLocaleString("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 0 });
@@ -92,6 +92,8 @@ export default function CreatividadesCard({
   const lista = useMemo(() => (filtrarActivas ? (items ?? []).filter((c) => c.activa) : (items ?? [])), [items, filtrarActivas]);
 
   const conCompras = !!lista.some((c) => (c.compras ?? 0) > 0 || (c.valorCompras ?? 0) > 0);
+  // Hook y hold son análisis interno: no se muestran en el link del cliente (publico) y solo aparecen si hay videos.
+  const conVideo = !publico && lista.some((c) => c.hook !== undefined);
 
   const ordenadas = useMemo(() => {
     const valor = (c: Creatividad) => (orden.clave === "creadaEl" ? (c.creadaEl ? Date.parse(c.creadaEl) : -1) : ((c[orden.clave] as number | undefined) ?? -1));
@@ -100,15 +102,20 @@ export default function CreatividadesCard({
   const visibles = verTodas ? ordenadas : ordenadas.slice(0, POR_PAGINA);
 
   const total = useMemo(() => {
-    const t = { spend: 0, impressions: 0, clicks: 0, compras: 0, valor: 0 };
+    const t = { spend: 0, impressions: 0, clicks: 0, compras: 0, valor: 0, impVideo: 0, plays: 0, thru: 0 };
     for (const c of lista) {
       t.spend += c.spend;
       t.impressions += c.impressions;
       t.clicks += c.clicks;
       t.compras += c.compras ?? 0;
       t.valor += c.valorCompras ?? 0;
+      if (c.plays3s) {
+        t.impVideo += c.impressions;
+        t.plays += c.plays3s;
+        t.thru += c.thruplays ?? 0;
+      }
     }
-    return { ...t, ctr: t.impressions > 0 ? (t.clicks / t.impressions) * 100 : 0, cpc: t.clicks > 0 ? t.spend / t.clicks : 0, roas: t.valor > 0 && t.spend > 0 ? t.valor / t.spend : undefined };
+    return { ...t, hook: t.impVideo > 0 ? (t.plays / t.impVideo) * 100 : undefined, hold: t.plays > 0 ? (t.thru / t.plays) * 100 : undefined, ctr: t.impressions > 0 ? (t.clicks / t.impressions) * 100 : 0, cpc: t.clicks > 0 ? t.spend / t.clicks : 0, roas: t.valor > 0 && t.spend > 0 ? t.valor / t.spend : undefined };
   }, [lista]);
 
   const th = (k: Clave, children: React.ReactNode, tinte: string) => (
@@ -188,6 +195,9 @@ export default function CreatividadesCard({
                   {th("ctr", "CTR", "t-ctr")}
                   {th("cpc", "CPC", "t-cpc")}
                   {th("frecuencia", "Frecuencia", "t-frec")}
+                  {conVideo && th("hook", "Hook rate", "t-hook")}
+                  {conVideo && th("hold", "Hold rate", "t-hold")}
+                  {conVideo && <th>Qué hacer</th>}
                 </tr>
               </thead>
               <tbody>
@@ -219,6 +229,9 @@ export default function CreatividadesCard({
                       <td className="num t-ctr">{DEC(c.ctr)} %</td>
                       <td className="num t-cpc">{c.clicks > 0 ? ARS2(c.cpc) : "—"}</td>
                       <td className="num t-frec">{c.frecuencia > 0 ? DEC(c.frecuencia) : "—"}</td>
+                      {conVideo && <td className="num t-hook">{c.hook === undefined ? "—" : `${DEC(c.hook, 1)} %`}</td>}
+                      {conVideo && <td className="num t-hold">{c.hold === undefined ? "—" : `${DEC(c.hold, 1)} %`}</td>}
+                      {conVideo && <td className="crea-diag">{diagnosticoVideo(c)?.texto ?? <span className="crea-sub">No es video</span>}</td>}
                     </tr>
                   );
                 })}
@@ -235,6 +248,9 @@ export default function CreatividadesCard({
                   <td className="num t-ctr"><b>{DEC(total.ctr)} %</b></td>
                   <td className="num t-cpc"><b>{total.clicks > 0 ? ARS2(total.cpc) : "—"}</b></td>
                   <td className="num t-frec">—</td>
+                  {conVideo && <td className="num t-hook"><b>{total.hook === undefined ? "—" : `${DEC(total.hook, 1)} %`}</b></td>}
+                  {conVideo && <td className="num t-hold"><b>{total.hold === undefined ? "—" : `${DEC(total.hold, 1)} %`}</b></td>}
+                  {conVideo && <td />}
                 </tr>
               </tfoot>
             </table>
@@ -249,6 +265,7 @@ export default function CreatividadesCard({
               ? "Compras web: compras registradas por el pixel en el sitio. Valor de compras: valor de todas las compras atribuidas. ROAS = valor de compras ÷ gasto. "
               : "Sin compras registradas en este período: las columnas de compras y ROAS aparecen solo cuando hay. "}
             La frecuencia es la del período entero (impresiones por persona alcanzada).
+            {conVideo && ` Hook rate = reproducciones de 3 s ÷ impresiones (la apertura). Hold rate = ThruPlays (15 s) ÷ reproducciones de 3 s (el desarrollo). Cortes de referencia: hook ${HOOK_CORTE} %, hold ${HOLD_CORTE} %. Solo videos.`}
           </div>
         </>
       )}
