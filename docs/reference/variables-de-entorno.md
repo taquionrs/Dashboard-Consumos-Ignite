@@ -14,15 +14,27 @@ Para entrar a Pulso hay que iniciar sesión con Cloudflare Zero Trust (aplicaci�
 | `OIDC_CLIENT_ID` | Sí, en producción | ID de cliente de esa aplicación. |
 | `OIDC_CLIENT_SECRET` | Sí, en producción | Secreto de cliente. **Es una credencial**: solo en el hosting, como *Sensitive*. |
 | `SESSION_SECRET` | Sí, en producción | Clave aleatoria de 32+ caracteres que firma la cookie de sesión. Cambiarla cierra todas las sesiones. **Es una credencial.** |
-| `ADMIN_EMAILS` | Sí, para poder administrar | Administradores fijos, separados por coma: ven todo y no se pueden quitar desde `/usuarios`. |
+| `ADMIN_EMAILS` | Sí, para poder administrar | Administradores fijos, separados por coma: ven todo y no se pueden quitar desde `/usuarios`. Cuando los accesos se administran desde Taquion Gluon son el **acceso de emergencia de Tecnología** (ver [más abajo](#accesos-desde-taquion-gluon-base-equipo)). |
 | `PULSO_PUBLIC_URL` | Recomendada | `https://pulso.taquion.com.ar`. Es la URL de vuelta del login, y quien abre una pantalla por otro dominio (`*.vercel.app`, `*.netlify.app`) es redirigido acá. |
-| `ALLOWED_EMAIL_DOMAINS` | No | Dominios que pueden entrar y darse de alta, separados por coma. Por omisión `taquion.com.ar` (lo mismo que deja pasar la política de Cloudflare). |
+| `ALLOWED_EMAIL_DOMAINS` | No | Dominios que pueden entrar y darse de alta, separados por coma. Por omisión `taquion.com.ar` (lo mismo que deja pasar la política de Cloudflare). Cuando los accesos se administran desde Taquion Gluon deja de ser un límite para entrar. |
 | `SESSION_HOURS` | No | Duración de la sesión de Pulso, de 1 a 24 horas. Por omisión 12. |
 | `PULSO_DEV_EMAIL` / `PULSO_DEV_PAGES` | No — solo desarrollo local | Sin las variables `OIDC_*` y fuera de producción, `npm run dev` entra con este usuario y estas páginas (por omisión `dev@taquion.com.ar`, todas las páginas y administrador; ej. `PULSO_DEV_PAGES=anuncios,alertas`). Se ignoran en producción. |
 
 El registro de usuarios usa la misma base Upstash del [registro de alertas](#registro-de-alertas-upstash-redis) (`KV_REST_API_URL`/`KV_REST_API_TOKEN`). Sin ella solo entran los administradores fijos.
 
-Sin `OIDC_*`/`SESSION_SECRET` en producción, todas las pantallas y rutas `/api/*` responden **503**: el sitio nunca se abre por omisión. Las únicas rutas que no pasan por el login son `/api/cron/notify` (ver [Resumen diario](#resumen-diario-al-equipo-google-chat-yo-email)) y `/api/cron/calentar` (calentamiento diario de Windsor, 7:30 hs de Argentina aprox.): las dos exigen `Authorization: Bearer <CRON_SECRET>`.
+Sin `OIDC_*`/`SESSION_SECRET` en producción, todas las pantallas y rutas `/api/*` responden **503**: el sitio nunca se abre por omisión. Las únicas rutas que no pasan por el login son `/api/cron/notify` (ver [Resumen diario](#resumen-diario-al-equipo-google-chat-yo-email)) y `/api/cron/calentar` (calentamiento diario de Windsor, 7:30 hs de Argentina aprox.): las dos exigen `Authorization: Bearer <CRON_SECRET>`. Tampoco pasa por el login `/api/interno/acceso`, la pregunta del propio middleware a la base «equipo»: exige una firma que solo él puede hacer (sale de `SESSION_SECRET`) y sin ella responde 401.
+
+## Accesos desde Taquion Gluon (base «equipo»)
+
+Opcional. Qué pasa en cada situación y el orden del pase están en el [README](../../README.md#accesos-desde-taquion-gluon-base-equipo); el código, en [`lib/accesoCore.ts`](../../lib/accesoCore.ts), [`lib/accesoPuente.ts`](../../lib/accesoPuente.ts) y [`lib/equipo.ts`](../../lib/equipo.ts).
+
+| Variable | Obligatoria | Descripción |
+|---|---|---|
+| `EQUIPO_DATABASE_URL` | No | Conexión de Postgres a la base central «equipo» con el rol `equipo_plataformas`, por el pooler en modo transacción. **Sin ella Pulso decide con su propia lista (`/usuarios`), como siempre.** Con ella le pregunta a la central quién entra y qué secciones ve; cuando Pulso queda pasado en Gluon, manda la central y la lista de Pulso deja de valer. **Es una credencial** (lleva la contraseña del rol): la carga una persona en el hosting, como *Sensitive*. La conexión va siempre por TLS, salvo que la propia cadena diga otra cosa (`sslmode=…`). |
+
+No suma otras variables: usa el Upstash del registro de usuarios (`KV_REST_API_URL`/`KV_REST_API_TOKEN`) para guardar un minuto cada respuesta de la central y anotar que ya mandó (`pulso:equipo:*`), y `SESSION_SECRET` para firmar la pregunta interna del middleware.
+
+Con la central mandando, `ADMIN_EMAILS` pasa a ser el acceso de emergencia de Tecnología: esas cuentas entran y ven todo aunque la central no responda, así que tiene que quedar ahí solo quien cumple ese papel.
 
 ## Google Ads API
 
