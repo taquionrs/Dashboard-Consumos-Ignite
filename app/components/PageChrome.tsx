@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import NovedadesBell from "./NovedadesBell";
 import SessionLinks from "./SessionLinks";
+import PerfilesMenu from "./PerfilesMenu";
 import type { PageKey, Session } from "@/lib/access";
 
 /**
@@ -24,6 +25,7 @@ export function PageHeader({ title, sub, session, current, extra }: { title: str
         </div>
       </div>
       <div style={{ display: "flex", alignItems: "center", gap: 16, minWidth: 0, maxWidth: "100%" }}>
+        <PerfilesMenu session={session} current={current} />
         <div style={{ textAlign: "right", minWidth: 0 }}>
           {extra}
           {/* Con muchos links el menú se desplaza hacia el costado en vez de partirse en varias filas (ver .menu-scroll). */}

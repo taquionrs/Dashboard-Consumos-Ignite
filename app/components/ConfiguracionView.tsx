@@ -3,14 +3,15 @@
 import { useEffect, useRef, useState } from "react";
 import { PageHeader } from "./PageChrome";
 import type { Session } from "@/lib/access";
-import { guardarPreferencia, leerPreferencia, menuIgual, menuNormalizado, moverClave, opcionesDe, type PreferenciaMenu } from "@/lib/menu";
+import { esPerfil, guardarPreferencia, leerPreferencia, menuIgual, menuNormalizado, moverClave, opcionesDe, type PreferenciaMenu } from "@/lib/menu";
 
 /**
  * Configuración del menú del encabezado: qué enlaces ver y en qué orden. Los cambios son un borrador hasta tocar Guardar;
  * Descartar los deshace. Es una preferencia de este navegador (lib/menu.ts). Ver docs/how-to/configurar-el-menu.md.
  */
 export default function ConfiguracionView({ session }: { session: Session }) {
-  const opciones = opcionesDe(session);
+  // Los perfiles (Medios/Ignite, Cuentas, Web, Finanzas) están siempre en el desplegable «Perfiles»: acá se ordenan solo los demás enlaces.
+  const opciones = opcionesDe(session).filter((o) => !esPerfil(o.key));
   const [guardado, setGuardado] = useState<PreferenciaMenu>({ orden: [], ocultas: [] });
   const [borrador, setBorrador] = useState<PreferenciaMenu | null>(null);
   const [mensaje, setMensaje] = useState<{ texto: string; ok: boolean } | null>(null);

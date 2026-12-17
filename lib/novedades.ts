@@ -42,6 +42,14 @@ export const AREA_LABEL: Record<NovedadArea, string> = {
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: "2026-12-17-menu-perfiles",
+    fecha: "2026-12-17",
+    tipo: "mejora",
+    area: "general",
+    titulo: "Menú: nuevo desplegable «Perfiles»",
+    detalle: "En el encabezado hay un desplegable «Perfiles» con Medios/Ignite, Cuentas, Web y Finanzas (los que tengas habilitados). El resto de los enlaces (Cortes, Equivalencias, Usuarios, Configuración) quedan sueltos y el menú ocupa menos lugar.",
+  },
+  {
     id: "2026-12-16-creatividades-hook-hold",
     fecha: "2026-12-16",
     tipo: "nuevo",

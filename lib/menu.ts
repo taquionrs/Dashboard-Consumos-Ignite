@@ -49,6 +49,20 @@ export function opcionesDe(session: Pick<Session, "pages" | "admin">): OpcionMen
   return res;
 }
 
+/** Perfiles que van en el desplegable «Perfiles» del encabezado, en este orden (no en la lista de enlaces). */
+export const PERFILES_ORDEN: MenuKey[] = ["medios", "cuentas", "web", "finanzas"];
+const NOMBRE_PERFIL: Record<string, string> = { medios: "Medios/Ignite", cuentas: "Cuentas", web: "Web", finanzas: "Finanzas" };
+export const esPerfil = (key: string) => PERFILES_ORDEN.includes(key as MenuKey);
+
+/** Los perfiles que la sesión puede abrir, en el orden del desplegable, con su nombre. */
+export function perfilesDe(session: Pick<Session, "pages" | "admin">): (OpcionMenu & { perfil: string })[] {
+  const opciones = opcionesDe(session);
+  return PERFILES_ORDEN.flatMap((k) => {
+    const o = opciones.find((x) => x.key === k);
+    return o ? [{ ...o, perfil: NOMBRE_PERFIL[k] }] : [];
+  });
+}
+
 /** Orden completo: primero lo que la persona ordenó y después, en su lugar de siempre, lo que no figura. Sin repetidos ni claves viejas. */
 export function ordenarClaves(claves: string[], guardado: string[] | null | undefined): string[] {
   const vistos = new Set<string>();
