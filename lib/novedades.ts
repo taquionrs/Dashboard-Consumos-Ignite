@@ -42,6 +42,14 @@ export const AREA_LABEL: Record<NovedadArea, string> = {
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: "2026-12-17-docs-al-dia",
+    fecha: "2026-12-17",
+    tipo: "mejora",
+    area: "general",
+    titulo: "Documentación al día",
+    detalle: "La documentación de Pulso (carpeta docs) ahora incluye los links para clientes, creatividades con Hook y Hold, segmentación de Meta, el filtro de robots de Web, el permiso propio de Cuentas y el menú «Perfiles».",
+  },
+  {
     id: "2026-12-17-menu-perfiles",
     fecha: "2026-12-17",
     tipo: "mejora",

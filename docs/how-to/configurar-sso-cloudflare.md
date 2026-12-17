@@ -32,7 +32,11 @@ Cron ──► /api/cron/notify ──► sin login; la ruta exige Authorization
 | Medios · Anuncios | `/medios/anuncios` | `/api/ads` |
 | Medios · Comparación | `/medios/comparacion` | `/api/platform-comparison` |
 | Medios · Alertas | `/medios/alertas` | `/api/alerts`, `/api/alerts/<id>` |
+| Cuentas | `/cuentas` | `/api/cuentas/*` (creatividades, segmentación, links para clientes…) |
+| Web · Origen del tráfico | `/web` | `/api/web` |
 | Usuarios (solo administradores) | `/usuarios` | `/api/users` |
+
+La única parte sin login es el link para clientes (`/compartido/<código>` y `/api/compartido/<código>/…`): ver [Compartir con clientes](./compartir-con-clientes.md).
 
 ## 1. Subdominio `pulso.taquion.com.ar` (DNS en Netlify)
 
@@ -109,7 +113,7 @@ $b = New-Object byte[] 48; [Security.Cryptography.RandomNumberGenerator]::Create
 
 Todo se hace desde **Pulso → Usuarios** (`/usuarios`), visible solo para administradores:
 
-- **Alta:** email `@taquion.com.ar`, perfil (*Finanzas* o *Medios/Ignite*, que tildan sus páginas) o páginas sueltas, y opcionalmente *Administrador*. No hace falta tocar Cloudflare.
+- **Alta:** email `@taquion.com.ar`, perfil (*Finanzas*, *Cuentas*, *Medios/Ignite* o *Web*, que tildan sus páginas) o páginas sueltas, y opcionalmente *Administrador*. No hace falta tocar Cloudflare.
 - **Cambio y baja:** se aplican en segundos (hasta 10 s), sin que la persona tenga que volver a entrar.
 - **Administradores fijos** (`ADMIN_EMAILS`): ven todo y no se pueden quitar ni cambiar desde la pantalla, así nunca se pierde el acceso de administración.
 - **Nadie puede cambiar ni quitar su propio acceso.**

@@ -1,6 +1,11 @@
 # Cómo configurar el menú del encabezado
 
-Cada persona elige qué enlaces ve arriba de cada pantalla de Pulso (Finanzas, Medios, Cuentas, Cortes, Equivalencias, Web, Usuarios) y en qué orden. Es el mismo criterio que el menú de Norte-KPI y del CRM.
+El encabezado de cada pantalla tiene dos partes:
+
+- **«Perfiles ▾»**: un desplegable con los perfiles que tu cuenta puede abrir, siempre en este orden: **Medios/Ignite, Cuentas, Web, Finanzas**. Marca con «estás acá» el que tenés abierto. No se configura: muestra lo que tus permisos permiten.
+- **Enlaces sueltos** (Cortes, Equivalencias, Usuarios): cada persona elige cuáles ve y en qué orden. Es el mismo criterio que el menú de Norte-KPI y del CRM. **Configuración** siempre está visible.
+
+La pantalla de Configuración ya no lista los perfiles (están siempre en el desplegable): solo ordena y oculta los enlaces sueltos.
 
 ## Pasos
 1. Tocá **⚙ Configuración** en el encabezado (o abrí `/configuracion`).
@@ -20,5 +25,5 @@ Cada persona elige qué enlaces ve arriba de cada pantalla de Pulso (Finanzas, M
 
 ## Para quien programa
 - Lógica y pruebas: `lib/menu.ts` y `tests/menu.test.ts` (`npm test`, usa `tsx` sin instalarlo).
-- Encabezado: `app/components/SessionLinks.tsx`. Pantalla: `app/components/ConfiguracionView.tsx` + `app/configuracion/page.tsx`.
+- Encabezado: `app/components/PerfilesMenu.tsx` (desplegable; va afuera de `.menu-scroll` para que no se recorte) y `app/components/SessionLinks.tsx` (enlaces sueltos). Los perfiles y su orden salen de `PERFILES_ORDEN` y `perfilesDe()` en `lib/menu.ts`. Pantalla: `app/components/ConfiguracionView.tsx` + `app/configuracion/page.tsx`.
 - Una sección nueva con enlace en el encabezado se suma en `opcionesDe()` (lib/menu.ts) y en el tipo `current` de `PageChrome`.
