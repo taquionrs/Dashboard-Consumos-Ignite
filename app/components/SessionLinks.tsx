@@ -2,13 +2,13 @@
 
 import { useEffect, useState } from "react";
 import type { Session } from "@/lib/access";
-import { CONFIGURACION_PATH, EVENTO_MENU, leerPreferencia, opcionesDe, opcionesDelMenu, type MenuKey, type PreferenciaMenu } from "@/lib/menu";
+import { CONFIGURACION_PATH, EVENTO_MENU, esPerfil, leerPreferencia, opcionesDe, opcionesDelMenu, type MenuKey, type PreferenciaMenu } from "@/lib/menu";
 
 const muted = { fontSize: 12.5, color: "var(--text-muted)" };
 
 /**
  * Encabezado: links a las otras secciones que el usuario tiene habilitadas
- * (Finanzas, Medios, Cuentas, Web, Usuarios…) y la cuenta con la que entró, con la salida.
+ * (Cortes, Equivalencias, Usuarios…; los perfiles van en el desplegable «Perfiles») y la cuenta con la que entró, con la salida.
  * Qué links se ven y en qué orden lo elige cada persona en /configuracion (lib/menu.ts):
  * es una preferencia de este navegador. "Configuración" siempre se ve.
  */
@@ -25,7 +25,8 @@ export default function SessionLinks({ session, current }: { session: Session; c
       window.removeEventListener(EVENTO_MENU, leer);
     };
   }, []);
-  const links = opcionesDelMenu(opcionesDe(session), pref).filter((o) => o.key !== current);
+  // Los perfiles (Medios/Ignite, Cuentas, Web, Finanzas) están en el desplegable «Perfiles» (PerfilesMenu); acá quedan los demás enlaces.
+  const links = opcionesDelMenu(opcionesDe(session).filter((o) => !esPerfil(o.key)), pref).filter((o) => o.key !== current);
   return (
     <>
       {links.map((o) => (

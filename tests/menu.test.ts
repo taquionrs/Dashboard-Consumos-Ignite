@@ -60,3 +60,13 @@ test("guardar y leer: usa el navegador y, si no deja o hay datos rotos, lo últi
   assert.equal(guardarPreferencia({ orden: ["z"], ocultas: [] }, roto), false);
   assert.deepEqual(leerPreferencia(roto), { orden: ["z"], ocultas: [] });
 });
+
+test("perfiles: el desplegable ofrece, en orden, solo los perfiles que la persona puede abrir", async () => {
+  const { perfilesDe, esPerfil } = await import("../lib/menu");
+  const nombres = (s: { pages: any[]; admin: boolean }) => perfilesDe(s).map((p) => p.perfil);
+  assert.deepEqual(nombres({ pages: ["finanzas", "cuentas", "campanas", "web"], admin: true }), ["Medios/Ignite", "Cuentas", "Web", "Finanzas"]);
+  assert.deepEqual(nombres({ pages: ["cuentas", "web"], admin: false }), ["Cuentas", "Web"]);
+  assert.deepEqual(nombres({ pages: [], admin: true }), []);
+  assert.equal(esPerfil("cortes"), false);
+  assert.equal(esPerfil("web"), true);
+});
