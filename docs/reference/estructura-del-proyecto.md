@@ -15,10 +15,19 @@ app/
     MediosView.tsx                 # Vista Medios/Ignite — tabla de Campañas
     AnunciosView.tsx                # Vista Medios/Ignite — grilla de Anuncios
     ComparacionView.tsx              # Vista Medios/Ignite — comparación agregada por plataforma
-    SessionLinks.tsx                 # Encabezado: links a las secciones habilitadas (Finanzas, Medios, Usuarios) + cuenta y "Salir"
+    PerfilesMenu.tsx                 # Encabezado: desplegable «Perfiles» (Medios/Ignite, Cuentas, Web, Finanzas)
+    SessionLinks.tsx                 # Encabezado: enlaces sueltos (Cortes, Equivalencias, Usuarios…) + Configuración, cuenta y "Salir"
+    CuentasView.tsx                  # Vista Cuentas: selector único, tabla de creatividades, segmentación, orgánico, links para clientes
+    CreatividadesCard.tsx            # Tabla de creatividades de Meta (Cuentas, Medios → Anuncios y link del cliente)
+    SegmentacionCard.tsx             # Segmentación de Meta por conjunto (solo interna)
+    CompartirCard.tsx / RegistroLinksCard.tsx   # Crear/copiar/desactivar links para clientes y su registro
+    CompartidoView.tsx               # Lo que ve el cliente en /compartido/<código>
     MediosNav.tsx                    # Pestañas de Medios: solo las páginas habilitadas
     UsuariosView.tsx                 # Gestión de usuarios (solo administradores)
   usuarios/page.tsx                 # Ruta "/usuarios" — <UsuariosView />
+  cuentas/page.tsx                  # Ruta "/cuentas" — <CuentasView />
+  compartido/[token]/page.tsx       # Vista pública (sin login) del link para clientes
+  web/                              # Sección Web: resumen, origen, embudo, eventos, links, tests (ver seccion-web.md)
   auth/login|callback|logout/route.ts  # Login OIDC con Cloudflare Zero Trust (ver lib/oidc.ts)
   api/
     spend/route.ts                 # GET /api/spend — ver api-spend.md (Finanzas)
@@ -32,6 +41,11 @@ lib/
   oidc.ts                           # Cliente OIDC (Authorization Code + PKCE) y validación del ID token
   users.ts                          # Registro de usuarios y auditoría (Upstash Redis)
   redis.ts                          # Cliente REST de Upstash, compartido con alertLog.ts
+  compartirCore.ts / compartir.ts   # Links para clientes: reglas (alcance, códigos, periodos) y almacenamiento en Redis
+  creatividades.ts / creatividadesRoute.ts   # Tabla de creatividades de Meta (Hook/Hold incluidos) y su respuesta compartida por 3 rutas
+  segmentacion.ts                   # Segmentación de Meta por conjunto de anuncios (adset_targeting)
+  menu.ts                           # Perfiles y enlaces del encabezado
+  web/                              # Eventos, métricas, robots, tests A/B y links UTM de la sección Web
   types.ts                          # Tipos compartidos (PlatformKey, ClientData, CampaignRow, AdRow, ...)
   mockData.ts                        # Dataset de ejemplo de Finanzas — los 4 clientes ficticios
   mockCampaigns.ts                    # Dataset de ejemplo de Campañas (Medios), por plataforma

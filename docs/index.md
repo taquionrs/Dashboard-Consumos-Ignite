@@ -17,6 +17,7 @@ Esta documentación está organizada según el método **Diátaxis**: cuatro car
 - [Conectar Google Ads API directo](./how-to/conectar-google-ads.md) — fallback, ver nota en la guía
 - [Deployar a Vercel](./how-to/deploy-a-vercel.md)
 - [Configurar el menú del encabezado](./how-to/configurar-el-menu.md)
+- [Compartir con clientes (link sin login)](./how-to/compartir-con-clientes.md)
 - [Configurar el login con SSO (Cloudflare Zero Trust) y los usuarios](./how-to/configurar-sso-cloudflare.md)
 - [Agregar una plataforma nueva al dashboard](./how-to/agregar-una-plataforma.md)
 
@@ -24,6 +25,8 @@ Esta documentación está organizada según el método **Diátaxis**: cuatro car
 - [Estructura del proyecto](./reference/estructura-del-proyecto.md)
 - [API — `GET /api/spend`](./reference/api-spend.md)
 - [APIs de Medios — `/api/campaigns`, `/api/ads`, `/api/platform-comparison`](./reference/api-medios.md)
+- [API de Cuentas](./reference/api-cuentas.md)
+- [Creatividades y segmentación](./reference/creatividades-y-segmentacion.md)
 - [Sección Web: tráfico de las páginas](./reference/seccion-web.md)
 - [Variables de entorno](./reference/variables-de-entorno.md)
 - [Tokens de diseño (colores, tipografía)](./reference/design-tokens.md)

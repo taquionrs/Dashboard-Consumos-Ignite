@@ -11,6 +11,12 @@ Desde diciembre de 2026 Pulso también mide el tráfico de las landings y homes 
 | Generador de links | `/web/links` | Arma links con UTMs y los guarda en el registro | **Sí**: `utm_create`, `utm_create_many`, `utm_update`, `utm_delete` |
 | Tests A/B | `/web/tests` | Crear, iniciar, pausar y terminar tests; resultado e historial; CSV | **Sí**: `experiment_create`, `experiment_update`, `experiment_delete_draft` |
 
+## Cómo se cuenta (y qué se deja afuera)
+- **Visitante** = una persona distinta (cookie `visitor_id` propia de cada landing; si el navegador la bloquea, la sesión). **Visita** = cada vez que se abre la página.
+- **Robots:** Resumen, Origen y Embudo **dejan afuera** a los visitantes que parecen robots (`lib/web/robots.ts`): país EE. UU. + computadora + sin `utm_` + sin página de origen, en todos sus eventos. Se detectó el 16/12/2026 un monitor automático que entraba a las 5 landings juntas todos los días a la misma hora (~12:50 de Argentina) y era el 37 % de los visitantes. Arriba de cada pantalla un aviso dice cuántos quedaron afuera, con el link **Incluirlos** (parámetro `?robots=1`, que se conserva al cambiar los filtros). **Eventos en vivo** y los resultados de **Tests A/B** no se filtran.
+- **Conversión** (hoy): visitantes que tocaron algún botón ÷ visitantes. Es una medida de *interés*; el objetivo real de las 5 landings es el formulario registrado para entrar a las comunidades de WhatsApp. Hay una propuesta de tres niveles (atención, interés, conversión) pendiente de aprobar. «Formularios enviados» cuenta **envíos**, no personas, y puede ser mayor que las altas del CRM.
+- **Clics sin identificar:** los clics a redes y barrios pasan por `/go/<destino>` en el servidor de cada landing. Desde la PR #65 de Landing-taquion el link lleva `vid` y `sid` (cookie y sesión) y el clic queda asociado a la persona aunque el navegador bloquee cookies. Los clics anteriores, o los que entran directo a `/go`, se muestran como «sin identificar» en «Qué tocan».
+
 ## Permiso
 Una sola página nueva en `lib/access.ts`: **`web`** («Web · Origen del tráfico»). Cubre `/web/*` y `/api/web/*`. Se da desde `/usuarios`; quien no la tenga no ve nada de la sección.
 
