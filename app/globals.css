@@ -327,6 +327,18 @@ table.org-posts td.inter { min-width: 96px; }
 .org-barra { display: block; height: 4px; border-radius: 2px; background: var(--surface-2); margin-top: 4px; overflow: hidden; }
 .org-barra i { display: block; height: 100%; background: var(--accent); border-radius: 2px; }
 /* Compartir con el cliente (Cuentas): una fila por link con su dirección, acciones y quién lo creó. */
+.biblio-cat { margin-bottom: 28px; }
+.biblio-cat h2 { font-size: 18px; margin: 0 0 2px; }
+.biblio-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; margin-top: 10px; }
+.biblio-item { display: flex; flex-direction: column; gap: 6px; }
+.biblio-ficha { display: flex; flex-direction: column; gap: 6px; flex: 1; padding: 14px 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; color: var(--text-primary); text-decoration: none; }
+.biblio-ficha:hover { background: var(--surface-2); }
+.biblio-titulo { font-weight: 700; font-size: 14.5px; }
+.biblio-desc { font-size: 13px; color: var(--text-secondary); line-height: 1.45; }
+.biblio-meta { font-size: 12px; color: var(--text-muted); margin-top: auto; }
+.biblio-ant { font-size: 12.5px; color: var(--text-muted); padding: 0 4px; }
+.biblio-ant summary { cursor: pointer; }
+.biblio-ant ul { margin: 6px 0 0; padding-left: 18px; }
 .perfiles-menu { position: relative; flex: none; }
 .perfiles-btn { font: inherit; font-size: 12.5px; color: var(--text-primary); background: var(--surface); border: 1px solid var(--border-strong, var(--border)); border-radius: 8px; padding: 5px 12px; cursor: pointer; }
 .perfiles-btn:hover, .perfiles-btn[aria-expanded="true"] { background: var(--surface-2); }

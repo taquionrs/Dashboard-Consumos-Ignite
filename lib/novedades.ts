@@ -42,6 +42,14 @@ export const AREA_LABEL: Record<NovedadArea, string> = {
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: "2026-12-17-biblioteca",
+    fecha: "2026-12-17",
+    tipo: "nuevo",
+    area: "general",
+    titulo: "Biblioteca de documentos",
+    detalle: "Nueva sección «Biblioteca» en el menú (📚): las guías, definiciones de métricas y eventos, plan de UTMs y reportes de referencia de Pulso, por categoría y en PDF. La ve cualquier persona con acceso a Pulso.",
+  },
+  {
     id: "2026-12-17-docs-al-dia",
     fecha: "2026-12-17",
     tipo: "mejora",

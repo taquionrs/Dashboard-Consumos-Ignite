@@ -40,6 +40,8 @@ export const PROFILES: { label: string; pages: PageKey[] }[] = [
   { label: "Web", pages: ["web"] },
 ];
 
+export const BIBLIOTECA_PATH = "/biblioteca";
+const BIBLIOTECA_API = "/api/biblioteca";
 export const USERS_PATH = "/usuarios";
 const USERS_API = "/api/users";
 
@@ -96,6 +98,8 @@ export function requiredAccess(pathname: string): PageKey | "admin" | "any" | "d
   if (underPath(pathname, CORTES_PATH) || underPath(pathname, CORTES_API)) return "finanzas";
   if (underPath(pathname, "/web") || underPath(pathname, "/api/web")) return "web";
   if (underPath(pathname, USERS_PATH) || underPath(pathname, USERS_API)) return "admin";
+  // Biblioteca: documentos para todo el equipo; la abre cualquier persona con acceso a Pulso (ver lib/biblioteca.ts).
+  if (underPath(pathname, BIBLIOTECA_PATH) || underPath(pathname, BIBLIOTECA_API)) return "any";
   return pathname.startsWith("/api/") ? "deny" : "any";
 }
 
