@@ -8,7 +8,7 @@ import { perfilesDe, type MenuKey } from "@/lib/menu";
  * Encabezado: desplegable «Perfiles» con los perfiles que la persona puede abrir (Medios/Ignite, Cuentas, Web, Finanzas).
  * Va afuera del menú que se desplaza (.menu-scroll), para que la lista no quede recortada.
  */
-export default function PerfilesMenu({ session, current }: { session: Session; current: MenuKey | "configuracion" | "biblioteca" | string }) {
+export default function PerfilesMenu({ session, current }: { session: Session; current: MenuKey | "configuracion" | "biblioteca" | "crm" | string }) {
   const [abierto, setAbierto] = useState(false);
   const caja = useRef<HTMLDivElement>(null);
   const perfiles = perfilesDe(session);
