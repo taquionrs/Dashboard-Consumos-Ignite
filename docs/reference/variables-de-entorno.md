@@ -127,6 +127,15 @@ La pantalla `/equivalencias` (para quien tiene la página Finanzas) vincula cada
 | `MAESTRO_TOKEN` | Sí, para vincular | Token de lectura del Maestro que da Superlum. **Es una credencial**: solo en el hosting, como *Sensitive*; nunca en el código ni en un chat. Sin ella la pantalla abre pero avisa que no puede leer los clientes. |
 | `MAESTRO_URL` | No | Por omisión `https://superlum.netlify.app/api/integrations/maestro`. Tiene que ser `https://`. |
 
+## Vista general (copia de lectura del CRM)
+
+La pantalla `/crm` pide el resumen por cliente a una función del CRM de Comunidades. Ver [Vista general](./vista-general-crm.md).
+
+| Variable | Obligatoria | Descripción |
+|---|---|---|
+| `CRM_PULSO_URL` | Sí, para ver datos | `https://<proyecto>.supabase.co/functions/v1/pulso-lectura`. Tiene que ser `https://`. |
+| `CRM_PULSO_TOKEN` | Sí, para ver datos | Token de solo lectura de esa función (el mismo valor que `PULSO_LECTURA_TOKEN` en el CRM). **Es una credencial**: solo en el hosting, como *Sensitive*; nunca en el código ni en un chat. Sin ella la pantalla abre pero avisa que falta conectar Pulso con el CRM. |
+
 Una cuenta se identifica por su ID con solo dígitos (`957-027-5909` y `9570275909` son la misma). El cliente y el proyecto se guardan por su `id` de Superlum, que no cambia si los renombran. Sin `KV_REST_API_*` la pantalla avisa que el registro no está configurado.
 
 ## Envío de cortes a Superlum

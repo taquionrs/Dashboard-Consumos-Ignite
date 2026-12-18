@@ -40,6 +40,12 @@ export const PROFILES: { label: string; pages: PageKey[] }[] = [
   { label: "Web", pages: ["web"] },
 ];
 
+/**
+ * Vista general (copia de lectura del CRM de Comunidades): primera página del menú y pantalla de inicio de todos los perfiles.
+ * No se habilita por usuario en /usuarios: se deriva del perfil (ver veVistaGeneral). Solo el perfil Finanzas no la ve.
+ */
+export const CRM_PATH = "/crm";
+const CRM_API = "/api/crm-vista-general";
 export const BIBLIOTECA_PATH = "/biblioteca";
 const BIBLIOTECA_API = "/api/biblioteca";
 export const USERS_PATH = "/usuarios";
@@ -90,7 +96,8 @@ const underPath = (pathname: string, base: string) => pathname === base || pathn
  * ⚠️ Una ruta /api/* que no esté en PAGES responde 403 a todos: al crear una
  * ruta nueva hay que sumarla a `apis` de la página que la usa.
  */
-export function requiredAccess(pathname: string): PageKey | "admin" | "any" | "deny" {
+export function requiredAccess(pathname: string): PageKey | "admin" | "vista-general" | "any" | "deny" {
+  if (underPath(pathname, CRM_PATH) || underPath(pathname, CRM_API)) return "vista-general";
   for (const p of PAGES) {
     if (pathname === p.path || p.apis.some((api) => underPath(pathname, api))) return p.key;
   }
@@ -103,15 +110,29 @@ export function requiredAccess(pathname: string): PageKey | "admin" | "any" | "d
   return pathname.startsWith("/api/") ? "deny" : "any";
 }
 
+/**
+ * ¿Ve la Vista general? Todo perfil la ve, menos el de Finanzas: la persona cuya ÚNICA página habilitada es Finanzas.
+ * Alguien con Finanzas y otras páginas (o un administrador con más de una) sí la ve. Sin ninguna página y sin ser administrador: no tiene acceso a Pulso.
+ */
+export function veVistaGeneral(access: Access): boolean {
+  if (access.pages.length === 1 && access.pages[0] === "finanzas") return false;
+  return access.pages.length > 0 || access.admin;
+}
+
 export function canAccess(access: Access, needed: ReturnType<typeof requiredAccess>): boolean {
   if (needed === "any") return true;
   if (needed === "deny") return false;
   if (needed === "admin") return access.admin;
+  if (needed === "vista-general") return veVistaGeneral(access);
   return access.pages.includes(needed);
 }
 
-/** Pantalla de inicio: la primera página habilitada (o /usuarios para un admin sin páginas). */
+/**
+ * Pantalla de inicio: la Vista general para todos (ver veVistaGeneral). Al perfil Finanzas, que no la ve, lo lleva a su panel (la primera
+ * página habilitada). Sin páginas ni administración: null.
+ */
 export function homePath(access: Access): string | null {
+  if (veVistaGeneral(access)) return CRM_PATH;
   const first = PAGES.find((p) => access.pages.includes(p.key));
   if (first) return first.path;
   return access.admin ? USERS_PATH : null;

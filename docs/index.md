@@ -19,6 +19,7 @@ Esta documentación está organizada según el método **Diátaxis**: cuatro car
 - [Configurar el menú del encabezado](./how-to/configurar-el-menu.md)
 - [Compartir con clientes (link sin login)](./how-to/compartir-con-clientes.md)
 - [Agregar un documento a la Biblioteca](./how-to/agregar-un-documento-a-la-biblioteca.md)
+- [Vista general (copia de lectura del CRM)](./reference/vista-general-crm.md)
 - [Configurar el login con SSO (Cloudflare Zero Trust) y los usuarios](./how-to/configurar-sso-cloudflare.md)
 - [Agregar una plataforma nueva al dashboard](./how-to/agregar-una-plataforma.md)
 

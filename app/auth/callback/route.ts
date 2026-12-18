@@ -3,6 +3,7 @@ import {
   allowedDomains,
   AUTH_NOT_CONFIGURED,
   cookieOptions,
+  CRM_PATH,
   htmlPage,
   isAllowedEmail,
   LOGIN_COOKIE,
@@ -67,7 +68,9 @@ export async function GET(request: NextRequest) {
   }
 
   const maxAge = settings.sessionHours * 3600;
-  const res = NextResponse.redirect(new URL(tx.next || "/", request.url));
+  // Sin una dirección puntual, se entra por la Vista general (pantalla de inicio); si la persona no la ve (perfil Finanzas), el middleware la lleva a su panel.
+  const destino = !tx.next || tx.next === "/" ? CRM_PATH : tx.next;
+  const res = NextResponse.redirect(new URL(destino, request.url));
   res.cookies.set(SESSION_COOKIE, await signCookie({ email }, settings.sessionSecret, maxAge), cookieOptions(maxAge));
   res.cookies.set(LOGIN_COOKIE, "", cookieOptions(0));
   return res;

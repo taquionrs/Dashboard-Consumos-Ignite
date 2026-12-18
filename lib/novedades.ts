@@ -42,6 +42,15 @@ export const AREA_LABEL: Record<NovedadArea, string> = {
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: "2026-12-18-vista-general",
+    fecha: "2026-12-18",
+    tipo: "nuevo",
+    area: "general",
+    titulo: "Vista general: el resumen del CRM, en Pulso",
+    detalle: "Nueva pantalla de inicio «Vista general» (primera del menú): el resumen por cliente que arma el CRM de Comunidades — semáforo de alertas, video por anuncio con Hook y Hold, embudo y eventos de las landings — con una guía corta para recorrer Pulso. Es una copia de lectura: para corregir o ver el detalle se entra al CRM. El perfil Finanzas sigue entrando directo a su panel.",
+    ruta: "/crm",
+  },
+  {
     id: "2026-12-17-biblioteca",
     fecha: "2026-12-17",
     tipo: "nuevo",
