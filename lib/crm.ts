@@ -39,7 +39,7 @@ export function avisoDeEstado(status: number): string {
   if (status === 404) return "El CRM no encontró ese cliente.";
   if (status === 400) return "El CRM no entendió el pedido (cliente o fechas inválidos).";
   if (status === 429) return "El CRM recibió demasiados pedidos seguidos: probá de nuevo en un minuto.";
-  if (status === 503) return "La conexión del CRM con Pulso está apagada del lado del CRM (falta cargar su token).";
+  if (status === 503) return "El CRM no está disponible para Pulso: la conexión está apagada (falta cargar su token en el CRM) o la base no respondió.";
   if (status >= 500) return `El CRM tuvo un problema al responder (HTTP ${status}).`;
   return `El CRM respondió HTTP ${status}.`;
 }
