@@ -42,6 +42,15 @@ export const AREA_LABEL: Record<NovedadArea, string> = {
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: "2026-12-19-segmentacion-proyectado",
+    fecha: "2026-12-19",
+    tipo: "mejora",
+    area: "general",
+    titulo: "Segmentación: Meta ahora muestra el proyectado contra lo ejecutado",
+    detalle: "En Cuentas, la tabla «Segmentación: Meta» suma, por conjunto de anuncios, el presupuesto proyectado (el que está configurado en Meta), cuánto se consumió, el ritmo (en ritmo, sobre-ritmo o bajo-ritmo, igual que en Finanzas) y el remanente. Si el presupuesto es de la campaña, aparece una vez por campaña con sus conjuntos debajo; si es de cada conjunto, en cada uno. Vale para todas las cuentas y todos los clientes. Es información interna: no va en el link que se comparte con clientes.",
+    ruta: "/cuentas",
+  },
+  {
     id: "2026-12-18-vista-general",
     fecha: "2026-12-18",
     tipo: "nuevo",
