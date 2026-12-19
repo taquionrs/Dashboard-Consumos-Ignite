@@ -20,6 +20,8 @@ export const maxDuration = 90; // ver WINDSOR_TIMEOUT_MS en lib/windsorFetch.ts
 export interface SegmentacionResponse {
   source: "windsor" | "mock";
   items: ConjuntoSegmentado[];
+  /** Para el ritmo (proyectado vs. ejecutado): día actual y largo del período elegido. */
+  periodo?: { today: number; daysInPeriod: number };
   warnings?: string[];
 }
 
@@ -50,7 +52,12 @@ export async function GET(request: Request) {
       describe: (r) => r.warnings.join(" | "),
     });
     const warnings = result.stale ? [staleWarning(result.ageMs, result.refreshError)] : result.value.warnings;
-    const body: SegmentacionResponse = { source: "windsor", items: filtrarSegmentacion(result.value.items, filtro), warnings: warnings.length ? warnings : undefined };
+    const body: SegmentacionResponse = {
+      source: "windsor",
+      items: filtrarSegmentacion(result.value.items, filtro),
+      periodo: { today: parsed.range.today, daysInPeriod: parsed.range.daysInPeriod },
+      warnings: warnings.length ? warnings : undefined,
+    };
     return NextResponse.json(body, { headers: NO_STORE });
   } catch (err: any) {
     return NextResponse.json({ error: `No se pudo obtener la segmentación de Meta desde Windsor.ai. ${err?.message || err}` }, { status: 502, headers: NO_STORE });

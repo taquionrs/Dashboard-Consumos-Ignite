@@ -1,6 +1,7 @@
 import { fetchWindsorRows } from "./windsorFetch";
 import { campanaEsDeCliente, type ClienteComunidad } from "./clientesComunidades";
 import { normAccountId } from "./matchKeys";
+import { resolverPresupuesto, type PresupuestoMeta } from "./segmentacionPresupuesto";
 import type { ResolvedDateRange } from "./windsor";
 
 /**
@@ -18,6 +19,9 @@ import type { ResolvedDateRange } from "./windsor";
 
 const CONNECTOR = "facebook";
 const FIELDS = "account_id,account_name,campaign_id,campaign,adset_id,adset_name,adset_targeting,ad_effective_status,spend,impressions";
+// Presupuestos configurados en Meta. Se piden aparte y CON `date`: son valores de configuración (no se suman), y sin la fecha Windsor los
+// agregaría como si fueran métricas. De cada conjunto se toma el valor del día más reciente que lo informó.
+const FIELDS_PRESUPUESTO = "account_id,campaign_id,adset_id,date,campaign_daily_budget,campaign_lifetime_budget,adset_daily_budget,adset_lifetime_budget";
 
 export interface Segmentacion {
   /** Rango de edad configurado, ej. «18 a 45» o «25+»; undefined si no hay. */
@@ -49,6 +53,8 @@ export interface ConjuntoSegmentado {
   impressions: number;
   /** undefined = Windsor no trajo la segmentación de este conjunto. */
   segmentacion?: Segmentacion;
+  /** Presupuesto configurado en Meta (de la campaña si tiene uno propio; si no, del conjunto). undefined = Windsor no informó ninguno. */
+  presupuesto?: PresupuestoMeta;
 }
 
 const PLATAFORMAS: Record<string, string> = { facebook: "Facebook", instagram: "Instagram", audience_network: "Audience Network", messenger: "Messenger", threads: "Threads", whatsapp: "WhatsApp" };
@@ -170,6 +176,26 @@ export function agruparSegmentacion(rows: any[]): ConjuntoSegmentado[] {
   return [...porConjunto.values()].filter((c) => c.spend > 0).sort((a, b) => Number(!!b.activo) - Number(!!a.activo) || b.spend - a.spend);
 }
 
+/**
+ * Le pone a cada conjunto el presupuesto configurado en Meta. De las filas de Windsor (una por conjunto y día) usa, para cada conjunto, la del día más
+ * reciente que traiga algún presupuesto; los conjuntos sin ninguno quedan sin `presupuesto` (la tabla muestra «—», nunca un 0 inventado).
+ */
+export function aplicarPresupuestos(items: ConjuntoSegmentado[], rows: any[]): ConjuntoSegmentado[] {
+  const porConjunto = new Map<string, { fecha: string; p: PresupuestoMeta }>();
+  for (const row of rows) {
+    const key = `${String(row.account_id ?? "")}:${String(row.adset_id ?? "")}`;
+    const p = resolverPresupuesto({ campaignDaily: row.campaign_daily_budget, campaignLifetime: row.campaign_lifetime_budget, adsetDaily: row.adset_daily_budget, adsetLifetime: row.adset_lifetime_budget });
+    if (!p) continue;
+    const fecha = String(row.date ?? "");
+    const previo = porConjunto.get(key);
+    if (!previo || fecha >= previo.fecha) porConjunto.set(key, { fecha, p });
+  }
+  return items.map((c) => {
+    const hit = porConjunto.get(`${c.accountId}:${c.adsetId}`);
+    return hit ? { ...c, presupuesto: hit.p } : c;
+  });
+}
+
 /** Conjuntos de una cuenta publicitaria o de las campañas de un cliente de comunidades; sin filtro, todos. */
 export function filtrarSegmentacion(items: ConjuntoSegmentado[], f: { cuenta?: string | null; cliente?: ClienteComunidad | null }): ConjuntoSegmentado[] {
   if (f.cliente) return items.filter((c) => campanaEsDeCliente(c, f.cliente!));
@@ -186,8 +212,14 @@ export interface SegmentacionResult {
 export async function fetchMetaSegmentacion(range: ResolvedDateRange): Promise<SegmentacionResult> {
   if (!process.env.WINDSOR_API_KEY) return { items: [], warnings: [] };
   try {
-    const rows = await fetchWindsorRows(CONNECTOR, FIELDS, range.dateFrom, range.dateTo);
-    return { items: agruparSegmentacion(rows), warnings: [] };
+    const [rows, presupuestos] = await Promise.all([
+      fetchWindsorRows(CONNECTOR, FIELDS, range.dateFrom, range.dateTo),
+      fetchWindsorRows(CONNECTOR, FIELDS_PRESUPUESTO, range.dateFrom, range.dateTo).then(
+        (r) => ({ rows: r, warning: null as string | null }),
+        (err: any) => ({ rows: [] as any[], warning: `Windsor.ai (Meta Ads, presupuestos): no se pudieron traer los presupuestos configurados, por eso el proyectado figura vacío. Detalle: ${String(err?.message || err).slice(0, 200)}` })
+      ),
+    ]);
+    return { items: aplicarPresupuestos(agruparSegmentacion(rows), presupuestos.rows), warnings: presupuestos.warning ? [presupuestos.warning] : [] };
   } catch (err: any) {
     return { items: [], warnings: [`Windsor.ai (Meta Ads, segmentación): falló la consulta. Detalle: ${String(err?.message || err).slice(0, 300)}`], failed: true };
   }

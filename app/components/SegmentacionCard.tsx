@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { fetchJson } from "@/lib/clientFetch";
 import { ErrorPanel, LoadingPanel } from "./StatusUI";
 import type { ConjuntoSegmentado } from "@/lib/segmentacion";
+import { armarFilas, calcularEjecucion, ESTADO_EJECUCION_LABEL, primerosConjuntos, proyectadoDelPeriodo, type Ejecucion, type PresupuestoMeta } from "@/lib/segmentacionPresupuesto";
 
 /**
  * Cuentas: segmentación configurada en Meta, un renglón por conjunto de anuncios (ruta /api/cuentas/segmentacion).
@@ -14,6 +15,42 @@ const ARS = (n: number) => n.toLocaleString("es-AR", { style: "currency", curren
 const clean = (err: any) => String(err?.message || err).replace(/^HTTP \d+ — /, "");
 const POR_PAGINA = 15;
 const MAX_ITEMS = 6;
+const PILL: Record<Ejecucion["estado"], string> = { "en-ritmo": "good", "sobre-ritmo": "warning", "bajo-ritmo": "critical", excedido: "critical" };
+const PCT = (n: number) => `${Math.round(n)}%`;
+
+type Periodo = { today: number; daysInPeriod: number };
+
+/** Las 4 celdas de proyectado vs. ejecutado: proyectado, % consumido, ritmo y remanente. */
+function CeldasEjecucion({ presupuesto, gasto, periodo }: { presupuesto?: PresupuestoMeta; gasto: number; periodo: Periodo }) {
+  if (!presupuesto) {
+    return (
+      <td colSpan={4} style={{ color: "var(--text-muted)" }}>
+        Meta no informó un presupuesto para este conjunto ni para su campaña.
+      </td>
+    );
+  }
+  const proyectado = proyectadoDelPeriodo(presupuesto, periodo.daysInPeriod);
+  const e = calcularEjecucion(proyectado, gasto, periodo.today, periodo.daysInPeriod);
+  if (!e) return <td colSpan={4} style={{ color: "var(--text-muted)" }}>—</td>;
+  return (
+    <>
+      <td className="num">
+        {ARS(e.proyectado)}
+        <div style={{ color: "var(--text-muted)", fontSize: 11.5 }} title={presupuesto.tipo === "diario" ? `${ARS(presupuesto.monto)} por día × ${periodo.daysInPeriod} días del período` : "Presupuesto total configurado en Meta (no se prorratea por período)"}>
+          {presupuesto.tipo === "diario" ? `${ARS(presupuesto.monto)}/día` : "total"}
+        </div>
+      </td>
+      <td className="num">{PCT(e.consumidoPct)}</td>
+      <td>
+        <span className={"pill " + PILL[e.estado]}>
+          <span className="dot" /> {ESTADO_EJECUCION_LABEL[e.estado]}
+        </span>
+        <div style={{ color: "var(--text-muted)", fontSize: 11.5 }}>ideal {PCT(e.idealPct)}</div>
+      </td>
+      <td className="num" style={e.remanente < 0 ? { color: "var(--delta-bad-text)" } : undefined}>{ARS(e.remanente)}</td>
+    </>
+  );
+}
 
 function Lista({ items }: { items: string[] }) {
   if (items.length === 0) return <span style={{ color: "var(--text-muted)" }}>—</span>;
@@ -30,6 +67,7 @@ function Lista({ items }: { items: string[] }) {
 export default function SegmentacionCard({ rangeQs, cuenta, cliente }: { rangeQs: string; cuenta?: string | null; cliente?: string | null }) {
   const [items, setItems] = useState<ConjuntoSegmentado[] | null>(null);
   const [avisos, setAvisos] = useState<string[]>([]);
+  const [periodo, setPeriodo] = useState<Periodo>({ today: 1, daysInPeriod: 1 });
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [soloActivos, setSoloActivos] = useState(true);
@@ -45,9 +83,10 @@ export default function SegmentacionCard({ rangeQs, cuenta, cliente }: { rangeQs
   const cargar = useCallback(() => {
     setLoading(true);
     setError(null);
-    fetchJson<{ items: ConjuntoSegmentado[]; warnings?: string[] }>(url)
+    fetchJson<{ items: ConjuntoSegmentado[]; periodo?: Periodo; warnings?: string[] }>(url)
       .then((d) => {
         setItems(d.items);
+        if (d.periodo) setPeriodo(d.periodo);
         setAvisos(d.warnings ?? []);
       })
       .catch((e) => setError(clean(e)))
@@ -58,7 +97,8 @@ export default function SegmentacionCard({ rangeQs, cuenta, cliente }: { rangeQs
   const hayEstado = !!items?.some((c) => c.activo !== undefined);
   const filtrar = soloActivos && hayEstado;
   const lista = useMemo(() => (filtrar ? (items ?? []).filter((c) => c.activo) : (items ?? [])), [items, filtrar]);
-  const visibles = verTodos ? lista : lista.slice(0, POR_PAGINA);
+  const filas = useMemo(() => armarFilas(lista, items ?? []), [lista, items]);
+  const visibles = verTodos ? filas : primerosConjuntos(filas, POR_PAGINA);
 
   return (
     <section className="card">
@@ -66,7 +106,7 @@ export default function SegmentacionCard({ rangeQs, cuenta, cliente }: { rangeQs
         <div>
           <h2>Segmentación: Meta</h2>
           <div className="card-sub">
-            Lo que está configurado en Meta para cada conjunto de anuncios: a quién se le muestra y dónde. Solo conjuntos con gasto en el período. <b>Es información interna: no se ve en el link que se comparte con clientes.</b>
+            Lo que está configurado en Meta para cada conjunto de anuncios: a quién se le muestra y dónde, y su presupuesto proyectado contra lo ejecutado (si la campaña tiene presupuesto propio, se muestra una vez por campaña; si no, el de cada conjunto). Solo conjuntos con gasto en el período. <b>Es información interna: no se ve en el link que se comparte con clientes.</b>
           </div>
         </div>
         <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", justifyContent: "flex-end" }}>
@@ -109,14 +149,31 @@ export default function SegmentacionCard({ rangeQs, cuenta, cliente }: { rangeQs
                   <th>Intereses y comportamientos</th>
                   <th>Audiencias</th>
                   <th>Dónde se muestra</th>
-                  <th className="num">Gasto</th>
+                  <th className="num">Gasto (ejecutado)</th>
+                  <th className="num">Proyectado</th>
+                  <th className="num">Consumido</th>
+                  <th>Ritmo</th>
+                  <th className="num">Remanente</th>
                 </tr>
               </thead>
               <tbody>
-                {visibles.map((c) => {
+                {visibles.map((f) => {
+                  if (f.tipo === "campana") {
+                    return (
+                      <tr key={f.clave} style={{ background: "var(--bg-subtle, rgba(127,127,127,.08))" }}>
+                        <td colSpan={7}>
+                          <div style={{ fontWeight: 700 }}>Campaña: {f.campaignName}</div>
+                          <div style={{ color: "var(--text-muted)", fontSize: 11.5 }}>Presupuesto de campaña: se reparte entre sus {f.conjuntos} {f.conjuntos === 1 ? "conjunto" : "conjuntos"}</div>
+                        </td>
+                        <td className="num">{ARS(f.gasto)}</td>
+                        <CeldasEjecucion presupuesto={f.presupuesto} gasto={f.gasto} periodo={periodo} />
+                      </tr>
+                    );
+                  }
+                  const c = f.c;
                   const s = c.segmentacion;
                   return (
-                    <tr key={c.accountId + ":" + c.adsetId}>
+                    <tr key={f.clave}>
                       <td>
                         <div style={{ fontWeight: 600 }}>{c.adsetName}</div>
                         <div style={{ color: "var(--text-muted)", fontSize: 11.5 }}>{c.campaignName}</div>
@@ -143,6 +200,11 @@ export default function SegmentacionCard({ rangeQs, cuenta, cliente }: { rangeQs
                         <td colSpan={6} style={{ color: "var(--text-muted)" }}>Windsor no trajo la segmentación de este conjunto.</td>
                       )}
                       <td className="num">{ARS(c.spend)}</td>
+                      {c.presupuesto?.nivel === "campaña" ? (
+                        <td colSpan={4} style={{ color: "var(--text-muted)" }}>Va con el presupuesto de su campaña (ver arriba)</td>
+                      ) : (
+                        <CeldasEjecucion presupuesto={c.presupuesto} gasto={c.spend} periodo={periodo} />
+                      )}
                     </tr>
                   );
                 })}
