@@ -15,6 +15,10 @@ export * from "./access";
  * - QUÉ puede ver cada persona lo decide el registro de usuarios de Pulso
  *   (lib/users.ts), que los administradores manejan en /usuarios: página por
  *   página. Quien pasa el login pero no está en el registro no ve nada.
+ * - Con EQUIPO_DATABASE_URL cargada y Pulso ya pasado a Taquion Gluon, las dos
+ *   cosas las decide la base central «equipo»: el registro de Pulso deja de
+ *   valer y puede entrar una cuenta de afuera de Taquion si está habilitada
+ *   ahí. La tabla completa está en decidirAcceso (lib/accesoCore.ts).
  *
  * Mismo esquema que el Tablero de Seguimiento Táctico (repo tablero-frigor).
  * Paso a paso de la configuración: docs/how-to/configurar-sso-cloudflare.md.
@@ -62,13 +66,20 @@ export function readAuthSettings(): AuthSettings | null {
 export const AUTH_NOT_CONFIGURED =
   "El login (Cloudflare Access) no está configurado en este entorno: faltan OIDC_ISSUER, OIDC_CLIENT_ID, OIDC_CLIENT_SECRET o SESSION_SECRET (32+ caracteres).";
 
-/** Dominios de las cuentas que pueden entrar (los mismos que deja pasar la política de Cloudflare). */
+/**
+ * Dominios de las cuentas que pueden entrar (los mismos que deja pasar la política de Cloudflare). Cuando los accesos se administran
+ * desde Taquion Gluon deja de ser un límite: ver ingresoDeAfuera en lib/accesoPuente.ts.
+ */
 export function allowedDomains(): string[] {
   const list = splitList(process.env.ALLOWED_EMAIL_DOMAINS).map((d) => d.replace(/^@/, ""));
   return list.length ? list : ["taquion.com.ar"];
 }
 
-/** Administradores fijos: no se pueden quitar ni cambiar desde /usuarios. Ven todas las páginas. */
+/**
+ * Administradores fijos: no se pueden quitar ni cambiar desde /usuarios. Ven todas las páginas. Cuando los accesos se administran
+ * desde Taquion Gluon son el acceso de emergencia de Tecnología: entran aunque la base central no responda, así que acá va solo
+ * quien tiene que poder entrar a arreglarlo.
+ */
 export function fixedAdmins(): string[] {
   return splitList(process.env.ADMIN_EMAILS).filter(isValidEmail);
 }

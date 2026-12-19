@@ -22,7 +22,7 @@ Cron ──► /api/cron/notify ──► sin login; la ruta exige Authorization
 ```
 
 - **Cloudflare** decide quién puede iniciar sesión: cualquier cuenta `@taquion.com.ar`.
-- **Pulso** decide qué ve cada uno: el registro de usuarios (Upstash Redis) que se administra en `/usuarios`.
+- **Pulso** decide qué ve cada uno: el registro de usuarios (Upstash Redis) que se administra en `/usuarios`. Cuando los accesos se administran desde Taquion Gluon lo decide la base central «equipo»: ver [más abajo](#cuando-los-accesos-se-administran-desde-taquion-gluon).
 - Cada página habilita también sus rutas de datos. Con "Medios · Anuncios", por ejemplo, la persona usa `/medios/anuncios` y `/api/ads`, y nada más.
 
 | Página | Pantalla | Rutas de datos |
@@ -120,6 +120,15 @@ Todo se hace desde **Pulso → Usuarios** (`/usuarios`), visible solo para admin
 - **Auditoría:** cada alta, cambio y baja queda registrada con quién la hizo, y se ve al pie de la pantalla.
 - **Cortar todas las sesiones a la vez:** cambiar `SESSION_SECRET` y redeployar.
 
+## Cuando los accesos se administran desde Taquion Gluon
+
+Con `EQUIPO_DATABASE_URL` cargada y Pulso ya pasado en Gluon (ver el [README](../../README.md#accesos-desde-taquion-gluon-base-equipo)), lo de la sección anterior deja de valer:
+
+- **Quién entra y qué secciones ve** lo define en Gluon quien lidera Ignite. La pantalla `/usuarios` solo avisa «Los accesos a Pulso se administran desde Taquion Gluon» y `/api/users` rechaza las altas, cambios y bajas. Un cambio hecho en Gluon rige en Pulso en poco más de un minuto, como mucho.
+- **Cloudflare sigue decidiendo quién puede iniciar sesión.** La política `Pulso - Acceso` deja pasar los mails `@taquion.com.ar`. Para un proveedor con mail de afuera hay que sumar ese mail a la política (Zero Trust → *Controles de Access → Políticas* → `Pulso - Acceso` → otra regla *Incluir* con el mail exacto: el selector de emails sueltos, no «Emails que terminan en»), además de habilitarlo en Gluon. Con una sola de las dos cosas no entra: sin la política no pasa el login de Cloudflare, y sin el acceso en Gluon Pulso le muestra «Sin acceso a Pulso».
+- **`ADMIN_EMAILS` es el acceso de emergencia de Tecnología:** esas cuentas entran y ven todo aunque la base central no responda. Tiene que quedar ahí solo quien cumple ese papel, porque seguiría entrando aunque en Gluon se le quite el acceso.
+- Si la base central no responde, a quien ya tenía sesión se le respeta lo último que dijo durante 10 minutos; después, y para quien quiera entrar de nuevo, Pulso avisa «No pudimos verificar tu acceso. Probá en unos minutos.».
+
 ## Desarrollo local
 
 `npm run dev` funciona sin Cloudflare: si no están las variables `OIDC_*`/`SESSION_SECRET`, se entra como `PULSO_DEV_EMAIL` (por omisión `dev@taquion.com.ar`) con las páginas de `PULSO_DEV_PAGES` (por omisión todas, más administrador). Para probar un acceso parcial, poné en `.env.local` algo como `PULSO_DEV_PAGES=anuncios,alertas`. Esto **nunca** aplica en producción (`NODE_ENV=production`).
@@ -136,3 +145,7 @@ Las únicas rutas que no pasan por el login son las de `CRON_PATHS`, en [`lib/ac
 2. Sumarla a `CRON_PATHS`.
 
 Es una lista explícita a propósito: una ruta nueva bajo `/api/cron/` no queda abierta por estar ahí.
+
+### La ruta interna del middleware
+
+`/api/interno/acceso` (`INTERNAL_ACCESS_PATH` en [`lib/access.ts`](../../lib/access.ts)) tampoco pasa por el login: es la pregunta del propio middleware a la base «equipo», que él no puede hacer directamente porque corre en Edge. No es para personas ni para otros sistemas: exige una firma de medio minuto que solo el middleware de este mismo Pulso puede hacer (sale de `SESSION_SECRET`) y, sin ella, responde 401 sin tocar la base. Ver [`lib/accesoPuente.ts`](../../lib/accesoPuente.ts).

@@ -30,6 +30,7 @@ app/
   web/                              # Sección Web: resumen, origen, embudo, eventos, links, tests (ver seccion-web.md)
   auth/login|callback|logout/route.ts  # Login OIDC con Cloudflare Zero Trust (ver lib/oidc.ts)
   api/
+    interno/acceso/route.ts          # POST /api/interno/acceso — la pregunta del middleware a la base «equipo» (solo él puede llamarla)
     spend/route.ts                 # GET /api/spend — ver api-spend.md (Finanzas)
     campaigns/route.ts               # GET /api/campaigns — ver api-medios.md (Medios, nivel campaña)
     ads/route.ts                     # GET /api/ads — ver api-medios.md (Medios, nivel anuncio)
@@ -40,6 +41,9 @@ lib/
   auth.ts                           # Configuración del login, cookies firmadas de sesión, administradores fijos
   oidc.ts                           # Cliente OIDC (Authorization Code + PKCE) y validación del ID token
   users.ts                          # Registro de usuarios y auditoría (Upstash Redis)
+  accesoCore.ts                     # Accesos desde Taquion Gluon: la decisión de quién entra, sola y con sus pruebas (ver README)
+  accesoPuente.ts                   # Accesos desde Taquion Gluon: lo guardado en Upstash y la pregunta del middleware a la central
+  equipo.ts                         # Conexión a la base central «equipo» (solo runtime Node; EQUIPO_DATABASE_URL)
   redis.ts                          # Cliente REST de Upstash, compartido con alertLog.ts
   compartirCore.ts / compartir.ts   # Links para clientes: reglas (alcance, códigos, periodos) y almacenamiento en Redis
   creatividades.ts / creatividadesRoute.ts   # Tabla de creatividades de Meta (Hook/Hold incluidos) y su respuesta compartida por 3 rutas
