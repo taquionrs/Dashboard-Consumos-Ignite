@@ -154,4 +154,11 @@ El botón «Enviar» de `/cortes` firma el corte y lo manda a Superlum (ver [API
 | `SUPABASE_URL` | Para la sección Web | Dirección del proyecto de Supabase donde viven los eventos de las páginas. |
 | `SUPABASE_SERVICE_ROLE_KEY` | Para la sección Web | Clave de servicio. **Es una credencial**: solo en el hosting, como *Sensitive*. Sin ella, `/web/*` muestra un aviso. |
 
+| `GA4_PROPERTY_ID` | Para la pantalla «GA4 y Clarity» | Número de la propiedad de GA4 (solo dígitos). Una sola propiedad con un flujo por landing. |
+| `GA4_SERVICE_ACCOUNT_EMAIL` | Ídem | Correo de la cuenta de servicio de Google con rol «Lector» en la propiedad. |
+| `GA4_SERVICE_ACCOUNT_KEY` | Ídem | Clave privada de esa cuenta. **Es una credencial**: solo en el hosting, como *Sensitive*; la carga una persona, nunca por chat. |
+| `CLARITY_PROYECTOS` | Opcional | Enlaces a Clarity: `slug=idDelProyecto,slug=idDelProyecto` (ej. `la-escapada=abc123xyz`). El ID es público: es el del script de cada landing. |
+
+Sin las de GA4, «GA4 y Clarity» muestra «sin conexión» y el resto de Pulso sigue igual.
+
 Detalle en [Sección Web](./seccion-web.md).

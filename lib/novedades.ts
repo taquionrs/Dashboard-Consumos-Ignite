@@ -42,6 +42,15 @@ export const AREA_LABEL: Record<NovedadArea, string> = {
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: "2026-12-21-web-ga4-clarity",
+    fecha: "2026-12-21",
+    tipo: "nuevo",
+    area: "general",
+    titulo: "Web: nueva pestaña «GA4 y Clarity»",
+    detalle: "En Web hay una pestaña nueva que muestra el estado de la conexión con GA4 de cada página y, al elegir una, compara nuestros números con los de GA4 (visitas, scroll, clics, formularios) y explica por qué difieren. También tiene el botón «Ver grabaciones» de Clarity. Mientras no estén cargadas las credenciales de GA4 dice «sin conexión» y no cambia nada más.",
+    ruta: "/web/ga4",
+  },
+  {
     id: "2026-12-21-eventos-con-nombres-legibles",
     fecha: "2026-12-21",
     tipo: "mejora",
