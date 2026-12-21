@@ -42,6 +42,15 @@ export const AREA_LABEL: Record<NovedadArea, string> = {
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: "2026-12-21-menu-perfiles-no-se-corta",
+    fecha: "2026-12-21",
+    tipo: "mejora",
+    area: "general",
+    titulo: "El desplegable «Perfiles» ya no se corta",
+    detalle: "Cuando el encabezado se acomoda en dos filas, la lista de Perfiles se abría hacia afuera de la pantalla y tapaba el aviso y las tarjetas. Ahora se abre siempre hacia donde hay lugar.",
+    ruta: "/crm",
+  },
+  {
     id: "2026-12-21-web-ga4-clarity",
     fecha: "2026-12-21",
     tipo: "nuevo",

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Session } from "@/lib/access";
 import { perfilesDe, type MenuKey } from "@/lib/menu";
 
@@ -10,8 +10,17 @@ import { perfilesDe, type MenuKey } from "@/lib/menu";
  */
 export default function PerfilesMenu({ session, current }: { session: Session; current: MenuKey | "configuracion" | "biblioteca" | "crm" | string }) {
   const [abierto, setAbierto] = useState(false);
+  // Lado por el que se abre la lista: hacia la derecha si el botón está cerca del borde izquierdo (encabezado partido en dos filas), si no hacia la izquierda.
+  const [lado, setLado] = useState<"izq" | "der">("der");
   const caja = useRef<HTMLDivElement>(null);
   const perfiles = perfilesDe(session);
+
+  useLayoutEffect(() => {
+    if (!abierto || !caja.current) return;
+    const r = caja.current.getBoundingClientRect();
+    const ancho = 230; // un poco más que el ancho mínimo de la lista
+    setLado(r.right - ancho < 8 ? "izq" : "der");
+  }, [abierto]);
 
   useEffect(() => {
     if (!abierto) return;
@@ -32,7 +41,7 @@ export default function PerfilesMenu({ session, current }: { session: Session; c
         Perfiles <span aria-hidden="true">▾</span>
       </button>
       {abierto && (
-        <ul className="perfiles-lista">
+        <ul className={`perfiles-lista ${lado === "izq" ? "abre-der" : ""}`}>
           {perfiles.map((p) => (
             <li key={p.key}>
               <a href={p.href} aria-current={p.key === current ? "page" : undefined}>
