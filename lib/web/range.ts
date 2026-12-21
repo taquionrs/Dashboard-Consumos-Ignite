@@ -17,18 +17,6 @@ export function parse(p: Params) {
 export const landingOptions = LANDINGS.map((l) => ({ value: l.slug, label: l.name }));
 export const nameOf = (slug: string) => landingBySlug(slug)?.name ?? slug;
 
-export const EVENT_LABEL: Record<string, string> = {
-  pageview: "Visita",
-  scroll: "Scroll",
-  click: "Clic en red",
-  post_click: "Clic en video",
-  whatsapp_click: "Clic en WhatsApp",
-  form_submit: "Envío de formulario",
-  popup_view: "Pop-up mostrado",
-  form_descartado: "Envío descartado (parecía un robot)",
-  form_error: "Envío con error",
-};
-
 export const STATUS_LABEL: Record<string, string> = { draft: "Borrador", running: "En curso", paused: "Pausado", ended: "Terminado" };
 
 export type WebParams = Params;

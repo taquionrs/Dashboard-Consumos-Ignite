@@ -3,7 +3,8 @@ import Filters from "@/app/components/web-tests/Filters";
 import BarChart from "@/app/components/web-tests/BarChart";
 import { LANDINGS, goalLabel } from "@/lib/web/catalog";
 import { byDay, byTarget, summary } from "@/lib/web/metrics";
-import { landingOptions, nameOf, parse, EVENT_LABEL, type Params } from "@/lib/web/range";
+import { landingOptions, nameOf, parse, type Params } from "@/lib/web/range";
+import { etiquetaEvento } from "@/lib/web/etiquetas";
 import { fetchEvents } from "@/lib/web/store";
 import { separarRobots } from "@/lib/web/robots";
 import WebRobotsNota from "@/app/components/WebRobotsNota";
@@ -84,7 +85,7 @@ export default async function Resumen({ searchParams }: { searchParams: Params }
                 <tr key={i}>
                   <td><b>{r.target === "video" ? "Un video de YouTube" : r.target}</b></td>
                   {!landing && <td>{nameOf(r.landing)}</td>}
-                  <td className="muted">{EVENT_LABEL[r.event] ?? r.event}</td>
+                  <td className="muted">{etiquetaEvento(r.event)}</td>
                   <td className="num">{n(r.clicks)}</td><td className="num" title={r.people === 0 ? "Estos clics no traían la identificación del visitante (por ejemplo, un navegador que bloquea cookies)." : undefined}>{r.people === 0 ? <span className="muted">sin identificar</span> : n(r.people)}</td>
                 </tr>
               ))}

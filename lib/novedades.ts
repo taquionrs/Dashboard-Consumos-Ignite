@@ -42,6 +42,15 @@ export const AREA_LABEL: Record<NovedadArea, string> = {
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: "2026-12-21-eventos-con-nombres-legibles",
+    fecha: "2026-12-21",
+    tipo: "mejora",
+    area: "general",
+    titulo: "Eventos de landings con nombres que se entienden",
+    detalle: "En la Vista general, la tabla «Eventos de landings» ahora dice «Bajó por la página · Hasta el 100 % de la página» en lugar de «scroll · 100», y lo mismo con formularios, errores, clics a WhatsApp y redes. Al pasar el mouse se ve el nombre interno. La sección Web usa ahora los mismos nombres (por ejemplo «Clic en red» pasa a «Clic en una red social»). Arriba de la tabla hay una nota: incluye visitas que parecen robots; la sección Web las saca.",
+    ruta: "/crm",
+  },
+  {
     id: "2026-12-19-segmentacion-proyectado",
     fecha: "2026-12-19",
     tipo: "mejora",
