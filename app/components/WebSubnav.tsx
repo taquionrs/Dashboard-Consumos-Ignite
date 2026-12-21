@@ -4,6 +4,7 @@ const TABS = [
   { href: "/web/origen", label: "Origen del tráfico" },
   { href: "/web/embudo", label: "Embudo" },
   { href: "/web/eventos", label: "Eventos en vivo" },
+  { href: "/web/ga4", label: "GA4 y Clarity" },
   { href: "/web/links", label: "Generador de links" },
   { href: "/web/tests", label: "Tests A/B" },
 ];
