@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { etiquetaEvento, etiquetaDestino } from "@/lib/web/etiquetas";
 import { PageHeader } from "./PageChrome";
 import { PAGES, type PageKey, type Session } from "@/lib/access";
 import {
@@ -289,6 +290,7 @@ export default function CrmVistaGeneralView({ session }: { session: Session }) {
           </Bloque>
 
           <Bloque titulo="Eventos de landings" ayuda={<>Lo que hizo la gente en las landings del cliente (visitas, formularios, clics a WhatsApp), con cuántas personas distintas lo hicieron.</>}>
+            <p className="muted small">Incluye visitas que parecen robots; la sección Web las saca.</p>
             <TablaEventos r={eventos} />
           </Bloque>
         </>
@@ -396,8 +398,8 @@ function TablaEventos({ r }: { r: Respuesta<FilaEvento[]> | null }) {
               {filas.map((f, i) => (
                 <tr key={`${f.landing}-${f.evento}-${f.destino}-${i}`}>
                   <td>{f.landing || "—"}</td>
-                  <td>{f.evento}</td>
-                  <td>{f.destino || "—"}</td>
+                  <td title={f.evento}>{etiquetaEvento(f.evento)}</td>
+                  <td title={f.destino || undefined}>{etiquetaDestino(f.evento, f.destino) || "—"}</td>
                   <td className="num">{formatoNumero(f.eventos)}</td>
                   <td className="num">{formatoNumero(f.visitantes)}</td>
                 </tr>

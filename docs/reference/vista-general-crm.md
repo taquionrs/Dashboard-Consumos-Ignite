@@ -20,7 +20,7 @@ Por cliente y período (hoy, 7 días, 30 días o fechas propias, de hasta 366 d�
 | Semáforo | Alertas rojas y amarillas del cliente, la principal y el último día con datos de Meta. |
 | Video por anuncio | Inversión, impresiones, conversaciones, **Hook** (reproducciones de 3 s ÷ impresiones con video) y **Hold** (thruplays ÷ reproducciones de 3 s). Un dato que no llegó se muestra «—», nunca 0. |
 | Embudo | Pasos en orden con valor, fuente y nota. «Entradas al flow» (ManyChat) solo aparece si el cliente lo usa. |
-| Eventos de landings | Eventos y visitantes por landing y destino. |
+| Eventos de landings | Eventos y visitantes por landing y destino, con nombres legibles (diccionario único en `lib/web/etiquetas.ts`, el mismo que usa la sección Web). El nombre interno se ve al pasar el mouse. Incluye visitas que parecen robots; la sección Web las saca. |
 
 Arriba de todo: aviso de copia, guía corta de primer uso («Cómo se usa»; se abre sola la primera vez y se recuerda **por persona** en la misma base Upstash de Pulso), tarjetas «Qué podés ver en Pulso» (las que la persona no tiene habilitadas aparecen apagadas con «Pedí acceso a un administrador») y ayudas «?» en cada bloque. Fuera de esta versión: el botón «Generar reporte» (PPTX), que vive en el CRM.
 
