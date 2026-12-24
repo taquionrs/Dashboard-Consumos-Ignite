@@ -37,7 +37,7 @@ export function PageHeader({ title, sub, session, current, extra }: { title: str
             <SessionLinks session={session} current={current} />
           </div>
         </div>
-        <NovedadesBell />
+        <NovedadesBell session={session} />
       </div>
     </header>
     <AvisoSinAcceso session={session} />
