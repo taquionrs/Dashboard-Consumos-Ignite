@@ -42,6 +42,15 @@ export const AREA_LABEL: Record<NovedadArea, string> = {
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: "2026-12-24-medios-junto",
+    fecha: "2026-12-24",
+    tipo: "mejora",
+    area: "general",
+    titulo: "Medios aparece como una sola sección",
+    detalle: "En la Vista general y en «Tu acceso», Campañas, Anuncios, Comparación de plataformas y Alertas van juntos en «Medios». Cada sección (Finanzas, Cuentas, Medios y Web) detalla lo que incluye.",
+    ruta: "/crm",
+  },
+  {
     id: "2026-12-24-tu-acceso",
     fecha: "2026-12-24",
     tipo: "nuevo",
