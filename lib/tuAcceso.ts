@@ -2,15 +2,45 @@
  * «Tu acceso»: qué nivel tiene la persona y qué puede ver, en palabras. Sale de los mismos permisos que aplica el middleware
  * (lib/access.ts); no cambia ninguno. Sin dependencias del navegador, para poder probarlo.
  */
-import { PAGES, PROFILES, veVistaGeneral, type PageKey, type Session } from "./access";
+import { MEDIOS_PAGES, PAGES, PROFILES, veVistaGeneral, type PageKey, type Session } from "./access";
 
 export interface ResumenAcceso {
   nivel: string;
   explica: string;
   /** Lo que puede abrir, incluidas las pantallas que no se habilitan una por una. */
-  incluye: string[];
+  incluye: Item[];
   /** Secciones que no tiene: son las que se pueden pedir. */
-  faltan: { key: PageKey; label: string }[];
+  faltan: Item[];
+}
+
+export interface Item {
+  key: string;
+  label: string;
+  /** Qué pantallas trae (hoy solo Medios, que va junto). */
+  detalle?: string;
+}
+
+const MEDIOS_NOMBRE: Record<string, string> = { campanas: "Campañas", anuncios: "Anuncios", comparacion: "Comparación de plataformas", alertas: "Alertas" };
+/** Secciones como se le muestran a la persona: las cuatro pantallas de Medios son una sola. */
+export const SECCIONES: { key: string; label: string; pages: PageKey[] }[] = [
+  { key: "finanzas", label: "Finanzas", pages: ["finanzas"] },
+  { key: "cuentas", label: "Cuentas", pages: ["cuentas"] },
+  { key: "medios", label: "Medios", pages: MEDIOS_PAGES },
+  { key: "web", label: "Web · Origen del tráfico", pages: ["web"] },
+];
+
+const enLista = (n: string[]) => (n.length > 1 ? `${n.slice(0, -1).join(", ")} y ${n[n.length - 1]}` : (n[0] ?? ""));
+
+/** Las pantallas de Medios nombradas en una frase. */
+export const detalleDeMedios = (pages: PageKey[]) => enLista(pages.map((k) => MEDIOS_NOMBRE[k]));
+
+/** Las secciones con las pantallas que cumplen la condición; las que quedan sin ninguna no aparecen. */
+function agrupar(cumple: (k: PageKey) => boolean): Item[] {
+  return SECCIONES.flatMap((s) => {
+    const pages = s.pages.filter(cumple);
+    if (pages.length === 0) return [];
+    return [{ key: s.key, label: s.label, ...(s.key === "medios" ? { detalle: detalleDeMedios(pages) } : {}) }];
+  });
 }
 
 const mismas = (a: PageKey[], b: PageKey[]) => a.length === b.length && b.every((k) => a.includes(k));
@@ -28,19 +58,20 @@ function nivelDe(pages: PageKey[], admin: boolean): string {
 
 export function resumenAcceso(session: Pick<Session, "pages" | "admin">): ResumenAcceso {
   const tiene = PAGES.filter((p) => session.pages.includes(p.key));
-  const faltan = PAGES.filter((p) => !session.pages.includes(p.key)).map((p) => ({ key: p.key, label: p.label }));
-  const incluye = [
-    ...(veVistaGeneral(session) ? ["Vista general"] : []),
-    ...tiene.map((p) => p.label),
-    ...(session.pages.includes("finanzas") ? ["Cortes y Equivalencias"] : []),
-    ...(session.admin ? ["Usuarios"] : []),
-    "Biblioteca",
+  const faltan = agrupar((k) => !session.pages.includes(k));
+  const mias = agrupar((k) => session.pages.includes(k));
+  const incluye: Item[] = [
+    ...(veVistaGeneral(session) ? [{ key: "vista-general", label: "Vista general" }] : []),
+    ...mias,
+    ...(session.pages.includes("finanzas") ? [{ key: "cortes", label: "Cortes y Equivalencias" }] : []),
+    ...(session.admin ? [{ key: "usuarios", label: "Usuarios" }] : []),
+    { key: "biblioteca", label: "Biblioteca" },
   ];
   const explica = session.admin
     ? "Además de tus secciones, das de alta, cambiás y quitás usuarios."
     : faltan.length === 0
       ? "Ves todas las secciones de Pulso."
-      : `Ves ${tiene.length} de ${PAGES.length} secciones.`;
+      : `Ves ${mias.length} de ${SECCIONES.length} secciones.`;
   return { nivel: nivelDe(tiene.map((p) => p.key), session.admin), explica, incluye, faltan };
 }
 

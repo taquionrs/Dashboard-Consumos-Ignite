@@ -3,8 +3,9 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { etiquetaEvento, etiquetaDestino } from "@/lib/web/etiquetas";
 import TuAcceso from "./TuAcceso";
+import { detalleDeMedios, SECCIONES } from "@/lib/tuAcceso";
 import { PageHeader } from "./PageChrome";
-import { PAGES, type PageKey, type Session } from "@/lib/access";
+import { PAGES, type Session } from "@/lib/access";
 import {
   colorDeSemaforo,
   formatoNumero,
@@ -30,13 +31,10 @@ import {
 const CRM_URL = "https://crm-comunidades-v2.vercel.app";
 
 /** Qué muestra cada sección de Pulso, en una frase (para las tarjetas de «Qué podés ver en Pulso»). */
-const DESCRIPCION: Record<PageKey, string> = {
+const DESCRIPCION: Record<string, string> = {
   finanzas: "Gasto de cada cliente contra el presupuesto, cortes y equivalencias.",
   cuentas: "Gasto por marca y ocasión contra el presupuesto del año.",
-  campanas: "Rendimiento de cada campaña de Meta, Google y TikTok.",
-  anuncios: "Cada anuncio con su imagen, su inversión y sus resultados.",
-  comparacion: "Cómo rinde cada plataforma frente a las otras.",
-  alertas: "Avisos de campañas que se desvían de lo esperado.",
+  medios: "Cómo rinde la pauta de Meta, Google y TikTok.",
   web: "De dónde llega el tráfico de las landings y qué hace.",
 };
 
@@ -206,20 +204,22 @@ export default function CrmVistaGeneralView({ session }: { session: Session }) {
           </ol>
         )}
         <div className="crm-secciones">
-          {PAGES.map((p) => {
-            const puede = habilitadas.has(p.key);
-            return puede ? (
-              <a key={p.key} className="crm-seccion" href={p.path}>
-                <span className="crm-seccion-nombre">{p.label}</span>
-                <span className="crm-seccion-desc">{DESCRIPCION[p.key]}</span>
-                <span className="crm-seccion-btn">Abrir</span>
-              </a>
+          {SECCIONES.map((sec) => {
+            // Medios es una sola tarjeta: abre la primera pantalla habilitada y detalla cuáles trae.
+            const paginas = PAGES.filter((p) => sec.pages.includes(p.key) && habilitadas.has(p.key));
+            const detalle = sec.key === "medios" ? detalleDeMedios(paginas.length ? paginas.map((p) => p.key) : sec.pages) : null;
+            const contenido = (
+              <>
+                <span className="crm-seccion-nombre">{sec.label}</span>
+                <span className="crm-seccion-desc">{DESCRIPCION[sec.key]}</span>
+                {detalle && <span className="crm-seccion-desc">Incluye {detalle}.</span>}
+                <span className="crm-seccion-btn">{paginas.length ? "Abrir" : "Pedí acceso a un administrador"}</span>
+              </>
+            );
+            return paginas.length ? (
+              <a key={sec.key} className="crm-seccion" href={paginas[0].path}>{contenido}</a>
             ) : (
-              <div key={p.key} className="crm-seccion apagada" aria-disabled="true">
-                <span className="crm-seccion-nombre">{p.label}</span>
-                <span className="crm-seccion-desc">{DESCRIPCION[p.key]}</span>
-                <span className="crm-seccion-btn">Pedí acceso a un administrador</span>
-              </div>
+              <div key={sec.key} className="crm-seccion apagada" aria-disabled="true">{contenido}</div>
             );
           })}
           <TuAcceso session={session} variante="tarjeta" />

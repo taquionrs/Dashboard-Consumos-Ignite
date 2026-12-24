@@ -33,6 +33,8 @@ export default function TuAcceso({ session, variante }: { session: Session; vari
     };
   }, [abierto]);
 
+  // En el mensaje, Medios va con las pantallas que se piden.
+  const nombre = (i: { label: string; detalle?: string }) => (i.detalle ? `${i.label} (${i.detalle})` : i.label);
   const texto = textoPedido(session.email, pedidas);
   const copiar = () => {
     setCopiado(null);
@@ -65,7 +67,12 @@ export default function TuAcceso({ session, variante }: { session: Session; vari
             <p>{r.explica}</p>
             <h3>Podés ver</h3>
             <ul className="acceso-lista">
-              {r.incluye.map((n) => <li key={n}>✓ {n}</li>)}
+              {r.incluye.map((n) => (
+                <li key={n.key}>
+                  ✓ {n.label}
+                  {n.detalle && <span className="acceso-detalle">Incluye {n.detalle}.</span>}
+                </li>
+              ))}
             </ul>
             {r.faltan.length > 0 && (
               <>
@@ -75,10 +82,11 @@ export default function TuAcceso({ session, variante }: { session: Session; vari
                   <label key={f.key} className="acceso-pedir">
                     <input
                       type="checkbox"
-                      checked={pedidas.includes(f.label)}
-                      onChange={(e) => { setCopiado(null); setPedidas((v) => (e.target.checked ? [...v, f.label] : v.filter((x) => x !== f.label))); }}
+                      checked={pedidas.includes(nombre(f))}
+                      onChange={(e) => { setCopiado(null); setPedidas((v) => (e.target.checked ? [...v, nombre(f)] : v.filter((x) => x !== nombre(f)))); }}
                     />{" "}
                     {f.label}
+                    {f.detalle && <span className="acceso-detalle">Incluye {f.detalle}.</span>}
                   </label>
                 ))}
                 <p className="acceso-texto">{texto}</p>

@@ -680,6 +680,8 @@ footer.foot code { background: var(--surface-2); padding: 1px 5px; border-radius
 .acceso-cab { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
 .acceso-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .acceso-lista li { padding: 7px 10px; border: 1px solid var(--border); border-radius: 8px; }
+.acceso-detalle { display: block; font-size: 12px; color: var(--text-secondary); }
+.acceso-pedir .acceso-detalle { padding-left: 22px; }
 .acceso-pedir { display: block; padding: 5px 0; cursor: pointer; }
 .acceso-panel .acceso-texto { padding: 10px; border: 1px dashed var(--border-strong); border-radius: 8px; user-select: all; }
 .acceso-copiar { font: inherit; font-weight: 700; width: 100%; min-height: 44px; border: 0; border-radius: 8px; background: var(--accent); color: #fff; cursor: pointer; }
