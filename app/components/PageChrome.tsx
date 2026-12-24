@@ -4,7 +4,8 @@ import type { ReactNode } from "react";
 import NovedadesBell from "./NovedadesBell";
 import SessionLinks from "./SessionLinks";
 import PerfilesMenu from "./PerfilesMenu";
-import type { PageKey, Session } from "@/lib/access";
+import TuAcceso, { AvisoSinAcceso } from "./TuAcceso";
+import { veVistaGeneral, type PageKey, type Session } from "@/lib/access";
 
 /**
  * Encabezado y sub-navegación comunes. Se dibujan SIEMPRE, también mientras la
@@ -15,6 +16,7 @@ import type { PageKey, Session } from "@/lib/access";
 
 export function PageHeader({ title, sub, session, current, extra }: { title: string; sub: string; session: Session; current: "finanzas" | "medios" | "usuarios" | "equivalencias" | "cortes" | "cuentas" | "web" | "configuracion" | "biblioteca" | "crm"; extra?: ReactNode }) {
   return (
+    <>
     <header className="top">
       <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -26,6 +28,8 @@ export function PageHeader({ title, sub, session, current, extra }: { title: str
       </div>
       <div style={{ display: "flex", alignItems: "center", gap: 16, minWidth: 0, maxWidth: "100%" }}>
         <PerfilesMenu session={session} current={current} />
+        {/* Quien no ve la Vista general (perfil Finanzas) no tiene la tarjeta: acá va el mismo panel. */}
+        {!veVistaGeneral(session) && <TuAcceso session={session} variante="chico" />}
         <div style={{ textAlign: "right", minWidth: 0 }}>
           {extra}
           {/* Con muchos links el menú se desplaza hacia el costado en vez de partirse en varias filas (ver .menu-scroll). */}
@@ -36,6 +40,8 @@ export function PageHeader({ title, sub, session, current, extra }: { title: str
         <NovedadesBell />
       </div>
     </header>
+    <AvisoSinAcceso session={session} />
+    </>
   );
 }
 

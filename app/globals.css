@@ -670,6 +670,20 @@ footer.foot code { background: var(--surface-2); padding: 1px 5px; border-radius
 .btn.mini { padding: 3px 8px; font-size: 12px; }
 
 /* Vista general (copia de lectura del CRM): aviso fijo, guía de primer uso, tarjetas de secciones, selector, semáforo y ayudas. */
+.acceso-tarjeta { font: inherit; text-align: left; cursor: pointer; border: 2px solid var(--accent); }
+.acceso-chico { flex: none; white-space: nowrap; }
+.acceso-nivel { font-weight: 700; font-size: 15px; color: var(--accent); }
+.acceso-fondo { position: fixed; inset: 0; z-index: 80; background: rgba(0,0,0,.35); display: flex; justify-content: flex-end; }
+.acceso-panel { width: min(400px, 100%); height: 100%; overflow-y: auto; box-sizing: border-box; padding: 24px; background: var(--surface); color: var(--text-primary); text-align: left; font-size: 13.5px; line-height: 1.5; }
+.acceso-panel h3 { font-size: 14px; margin: 18px 0 8px; }
+.acceso-panel p { margin: 6px 0; color: var(--text-secondary); }
+.acceso-cab { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.acceso-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.acceso-lista li { padding: 7px 10px; border: 1px solid var(--border); border-radius: 8px; }
+.acceso-pedir { display: block; padding: 5px 0; cursor: pointer; }
+.acceso-panel .acceso-texto { padding: 10px; border: 1px dashed var(--border-strong); border-radius: 8px; user-select: all; }
+.acceso-copiar { font: inherit; font-weight: 700; width: 100%; min-height: 44px; border: 0; border-radius: 8px; background: var(--accent); color: #fff; cursor: pointer; }
+.acceso-enlace { font: inherit; font-weight: 600; padding: 0; border: 0; background: none; color: var(--accent); text-decoration: underline; cursor: pointer; }
 .banner.error { background: color-mix(in srgb, var(--status-critical) 12%, var(--surface)); border: 1px solid var(--status-critical); border-radius: 8px; }
 .banner.warn { background: color-mix(in srgb, var(--status-warning) 16%, var(--surface)); border: 1px solid var(--status-warning); border-radius: 8px; }
 .crm-aviso { padding: 10px 14px; margin-bottom: 18px; border: 1px solid var(--border-strong); border-left: 4px solid var(--accent); border-radius: 8px; background: var(--surface); font-size: 13.5px; line-height: 1.5; }

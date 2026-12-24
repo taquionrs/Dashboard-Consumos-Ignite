@@ -42,6 +42,15 @@ export const AREA_LABEL: Record<NovedadArea, string> = {
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: "2026-12-24-tu-acceso",
+    fecha: "2026-12-24",
+    tipo: "nuevo",
+    area: "general",
+    titulo: "Nueva tarjeta «Tu acceso»",
+    detalle: "En la Vista general, una tarjeta muestra tu nivel de acceso y qué podés ver, y arma el mensaje para pedir más. El perfil Finanzas la tiene como botón en el encabezado. Si intentás abrir algo que no tenés, ahora Pulso te lo dice.",
+    ruta: "/crm",
+  },
+  {
     id: "2026-12-21-menu-perfiles-no-se-corta",
     fecha: "2026-12-21",
     tipo: "mejora",

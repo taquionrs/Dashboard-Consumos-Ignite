@@ -81,7 +81,7 @@ export async function middleware(request: NextRequest) {
       return deny(isApi, err instanceof UsersError ? err.status : 503, "Pulso no está disponible", String(err?.message || err));
     }
     if (!access) {
-      return deny(isApi, 403, "Sin acceso a Pulso", `La cuenta ${email} no tiene acceso a Pulso. Pedile el alta a un administrador.`, [LOGOUT_LINK]);
+      return deny(isApi, 403, "Sin acceso a Pulso", `La cuenta ${email} no tiene acceso a Pulso. Pedile el alta a un administrador con este mensaje: «Hola, necesito acceso a Pulso con la cuenta ${email}.»`, [LOGOUT_LINK]);
     }
     session = { email, ...access };
   }
@@ -90,7 +90,12 @@ export async function middleware(request: NextRequest) {
   if (!canAccess(session, needed)) {
     if (isApi) return json(403, "Tu usuario no tiene acceso a este recurso.");
     const home = homePath(session);
-    if (home && home !== pathname) return NextResponse.redirect(new URL(home, request.url));
+    if (home && home !== pathname) {
+      const destino = new URL(home, request.url);
+      // Se avisa qué no pudo abrir. La raíz no cuenta: es la entrada de siempre, aunque sea la pantalla de Finanzas.
+      if (pathname !== "/" && needed !== "any" && needed !== "deny") destino.searchParams.set("sin_acceso", needed);
+      return NextResponse.redirect(destino);
+    }
     return htmlPage(403, "Sin acceso", "Tu usuario no tiene acceso a esta pantalla.", [LOGOUT_LINK]);
   }
 
