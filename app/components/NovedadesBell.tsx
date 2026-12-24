@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { AREA_LABEL, NOVEDADES, TIPO_LABEL, countUnseen, isUnseen } from "@/lib/novedades";
+import type { Session } from "@/lib/access";
+import { actualizarMemoria, leerMemoria, type CambioAcceso, type MemoriaAcceso } from "@/lib/avisoAcceso";
 
 /**
  * Campanita de novedades del encabezado: un puntito con la cantidad de cosas que
@@ -29,12 +31,24 @@ function writeSeen(id: string) {
   }
 }
 
+const ACCESO_KEY = "pulso.acceso.";
+function writeAcceso(email: string, m: MemoriaAcceso) {
+  try {
+    window.localStorage.setItem(ACCESO_KEY + email, JSON.stringify(m));
+  } catch {
+    // sin almacenamiento local: no hay aviso
+  }
+}
+
 const fmtFecha = (iso: string) => {
   const [y, m, d] = iso.split("-").map(Number);
   return new Date(y, m - 1, d).toLocaleDateString("es-AR", { day: "numeric", month: "long" });
 };
 
-export default function NovedadesBell() {
+export default function NovedadesBell({ session }: { session: Session }) {
+  const [memoria, setMemoria] = useState<MemoriaAcceso | null>(null);
+  // El cambio tal como estaba al abrir el panel, para que siga marcado como nuevo mientras se lee.
+  const [cambioAlAbrir, setCambioAlAbrir] = useState<CambioAcceso | null>(null);
   const [seenId, setSeenId] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
   const [open, setOpen] = useState(false);
@@ -46,6 +60,22 @@ export default function NovedadesBell() {
     setSeenId(readSeen());
     setReady(true);
   }, []);
+
+  const acceso = session.pages.join(",") + (session.admin ? "+admin" : "");
+  useEffect(() => {
+    let guardado: string | null = null;
+    try {
+      guardado = window.localStorage.getItem(ACCESO_KEY + session.email);
+    } catch {
+      return;
+    }
+    const hoy = new Date().toLocaleDateString("en-CA");
+    const m = actualizarMemoria(leerMemoria(guardado), session, hoy);
+    writeAcceso(session.email, m);
+    setMemoria(m);
+    // `acceso` resume pages y admin.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session.email, acceso]);
 
   useEffect(() => {
     if (!open) return;
@@ -65,7 +95,7 @@ export default function NovedadesBell() {
 
   const newest = NOVEDADES[0]?.id ?? null;
   // Antes de leer el navegador no se muestra el número (evita un parpadeo y diferencias con el servidor).
-  const unseen = ready ? countUnseen(seenId, NOVEDADES) : 0;
+  const unseen = ready ? countUnseen(seenId, NOVEDADES) + (memoria?.cambio && !memoria.cambio.visto ? 1 : 0) : 0;
 
   function toggle() {
     if (open) {
@@ -74,6 +104,12 @@ export default function NovedadesBell() {
     }
     setSeenAtOpen(seenId);
     setOpen(true);
+    setCambioAlAbrir(memoria?.cambio ?? null);
+    if (memoria?.cambio && !memoria.cambio.visto) {
+      const m = { ...memoria, cambio: { ...memoria.cambio, visto: true } };
+      writeAcceso(session.email, m);
+      setMemoria(m);
+    }
     if (newest) {
       writeSeen(newest);
       setSeenId(newest);
@@ -107,6 +143,18 @@ export default function NovedadesBell() {
             </button>
           </div>
           <ul className="novedades-list">
+            {cambioAlAbrir && (
+              <li className={"novedad" + (cambioAlAbrir.visto ? "" : " fresh")}>
+                <div className="novedad-meta">
+                  <span className="novedad-tipo mejora">Tu acceso</span>
+                  <span>{fmtFecha(cambioAlAbrir.fecha)}</span>
+                  {!cambioAlAbrir.visto && <span className="novedad-new">Sin ver</span>}
+                </div>
+                <div className="novedad-titulo">Cambió lo que podés ver</div>
+                {cambioAlAbrir.sumadas.length > 0 && <div className="novedad-detalle">Se sumó: {cambioAlAbrir.sumadas.join(", ")}.</div>}
+                {cambioAlAbrir.quitadas.length > 0 && <div className="novedad-detalle">Se quitó: {cambioAlAbrir.quitadas.join(", ")}.</div>}
+              </li>
+            )}
             {NOVEDADES.map((n) => {
               const fresh = isUnseen(n.id, seenAtOpen, NOVEDADES);
               return (

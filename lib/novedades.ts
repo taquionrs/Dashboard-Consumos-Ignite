@@ -42,6 +42,14 @@ export const AREA_LABEL: Record<NovedadArea, string> = {
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: "2026-12-24-aviso-cambio-de-acceso",
+    fecha: "2026-12-24",
+    tipo: "nuevo",
+    area: "general",
+    titulo: "La campanita avisa si cambia tu acceso",
+    detalle: "Cuando se te suma o se te quita una sección, la campanita lo dice. Compara con lo último que vio este navegador.",
+  },
+  {
     id: "2026-12-24-medios-junto",
     fecha: "2026-12-24",
     tipo: "mejora",
