@@ -16,7 +16,7 @@ export interface ResumenAcceso {
 export interface Item {
   key: string;
   label: string;
-  /** Qué pantallas trae (hoy solo Medios, que va junto). */
+  /** Qué trae la sección, en una frase. */
   detalle?: string;
 }
 
@@ -26,7 +26,7 @@ export const SECCIONES: { key: string; label: string; pages: PageKey[] }[] = [
   { key: "finanzas", label: "Finanzas", pages: ["finanzas"] },
   { key: "cuentas", label: "Cuentas", pages: ["cuentas"] },
   { key: "medios", label: "Medios", pages: MEDIOS_PAGES },
-  { key: "web", label: "Web · Origen del tráfico", pages: ["web"] },
+  { key: "web", label: "Web", pages: ["web"] },
 ];
 
 const enLista = (n: string[]) => (n.length > 1 ? `${n.slice(0, -1).join(", ")} y ${n[n.length - 1]}` : (n[0] ?? ""));
@@ -34,12 +34,22 @@ const enLista = (n: string[]) => (n.length > 1 ? `${n.slice(0, -1).join(", ")} y
 /** Las pantallas de Medios nombradas en una frase. */
 export const detalleDeMedios = (pages: PageKey[]) => enLista(pages.map((k) => MEDIOS_NOMBRE[k]));
 
+/** Qué trae cada sección que va de una sola pieza (Medios depende de las pantallas habilitadas). */
+const CONTENIDO: Record<string, string> = {
+  finanzas: "Gasto contra presupuesto, Cortes y Equivalencias",
+  cuentas: "Marcas y ocasiones, presupuesto del año, creatividades, orgánico y links para clientes",
+  web: "Resumen, Origen del tráfico, Embudo, Eventos en vivo, GA4 y Clarity, Generador de links y Tests A/B",
+};
+
+/** El detalle de una sección según las pantallas que entran. */
+export const detalleDe = (key: string, pages: PageKey[]) => (key === "medios" ? detalleDeMedios(pages) : CONTENIDO[key]);
+
 /** Las secciones con las pantallas que cumplen la condición; las que quedan sin ninguna no aparecen. */
 function agrupar(cumple: (k: PageKey) => boolean): Item[] {
   return SECCIONES.flatMap((s) => {
     const pages = s.pages.filter(cumple);
     if (pages.length === 0) return [];
-    return [{ key: s.key, label: s.label, ...(s.key === "medios" ? { detalle: detalleDeMedios(pages) } : {}) }];
+    return [{ key: s.key, label: s.label, detalle: detalleDe(s.key, pages) }];
   });
 }
 
@@ -63,7 +73,6 @@ export function resumenAcceso(session: Pick<Session, "pages" | "admin">): Resume
   const incluye: Item[] = [
     ...(veVistaGeneral(session) ? [{ key: "vista-general", label: "Vista general" }] : []),
     ...mias,
-    ...(session.pages.includes("finanzas") ? [{ key: "cortes", label: "Cortes y Equivalencias" }] : []),
     ...(session.admin ? [{ key: "usuarios", label: "Usuarios" }] : []),
     { key: "biblioteca", label: "Biblioteca" },
   ];

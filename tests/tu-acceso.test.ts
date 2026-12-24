@@ -16,7 +16,8 @@ test("Solo Finanzas no incluye la Vista general", () => {
   const r = resumenAcceso({ pages: ["finanzas"], admin: false });
   assert.equal(r.nivel, "Finanzas");
   assert.ok(!r.incluye.some((i) => i.label === "Vista general"));
-  assert.ok(r.incluye.some((i) => i.label === "Cortes y Equivalencias"));
+  assert.match(r.incluye.find((i) => i.key === "finanzas")!.detalle!, /Cortes y Equivalencias/);
+  assert.ok(r.faltan.every((f) => f.detalle));
   assert.equal(r.faltan.filter((f) => f.label === "Medios").length, 1);
 });
 

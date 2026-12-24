@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { etiquetaEvento, etiquetaDestino } from "@/lib/web/etiquetas";
 import TuAcceso from "./TuAcceso";
-import { detalleDeMedios, SECCIONES } from "@/lib/tuAcceso";
+import { detalleDe, SECCIONES } from "@/lib/tuAcceso";
 import { PageHeader } from "./PageChrome";
 import { PAGES, type Session } from "@/lib/access";
 import {
@@ -32,8 +32,8 @@ const CRM_URL = "https://crm-comunidades-v2.vercel.app";
 
 /** Qué muestra cada sección de Pulso, en una frase (para las tarjetas de «Qué podés ver en Pulso»). */
 const DESCRIPCION: Record<string, string> = {
-  finanzas: "Gasto de cada cliente contra el presupuesto, cortes y equivalencias.",
-  cuentas: "Gasto por marca y ocasión contra el presupuesto del año.",
+  finanzas: "Cuánto lleva gastado cada cliente.",
+  cuentas: "El seguimiento de cada marca contra su plan.",
   medios: "Cómo rinde la pauta de Meta, Google y TikTok.",
   web: "De dónde llega el tráfico de las landings y qué hace.",
 };
@@ -205,14 +205,14 @@ export default function CrmVistaGeneralView({ session }: { session: Session }) {
         )}
         <div className="crm-secciones">
           {SECCIONES.map((sec) => {
-            // Medios es una sola tarjeta: abre la primera pantalla habilitada y detalla cuáles trae.
+            // Una tarjeta por sección: abre la primera pantalla habilitada y detalla qué trae.
             const paginas = PAGES.filter((p) => sec.pages.includes(p.key) && habilitadas.has(p.key));
-            const detalle = sec.key === "medios" ? detalleDeMedios(paginas.length ? paginas.map((p) => p.key) : sec.pages) : null;
+            const detalle = detalleDe(sec.key, paginas.length ? paginas.map((p) => p.key) : sec.pages);
             const contenido = (
               <>
                 <span className="crm-seccion-nombre">{sec.label}</span>
                 <span className="crm-seccion-desc">{DESCRIPCION[sec.key]}</span>
-                {detalle && <span className="crm-seccion-desc">Incluye {detalle}.</span>}
+                <span className="crm-seccion-desc">Incluye: {detalle}.</span>
                 <span className="crm-seccion-btn">{paginas.length ? "Abrir" : "Pedí acceso a un administrador"}</span>
               </>
             );
