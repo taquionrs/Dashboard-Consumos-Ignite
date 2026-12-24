@@ -292,7 +292,7 @@ export default function CrmVistaGeneralView({ session }: { session: Session }) {
           </Bloque>
 
           <Bloque titulo="Eventos de landings" ayuda={<>Lo que hizo la gente en las landings del cliente (visitas, formularios, clics a WhatsApp), con cuántas personas distintas lo hicieron.</>}>
-            <p className="muted small">Incluye visitas que parecen robots; la sección Web las saca.</p>
+            <p className="muted small">No incluye las visitas que parecen robots (EE. UU., computadora, sin origen ni etiquetas), igual que la sección Web.</p>
             <TablaEventos r={eventos} />
           </Bloque>
         </>
