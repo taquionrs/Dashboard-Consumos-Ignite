@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { etiquetaEvento, etiquetaDestino } from "@/lib/web/etiquetas";
+import TuAcceso from "./TuAcceso";
 import { PageHeader } from "./PageChrome";
 import { PAGES, type PageKey, type Session } from "@/lib/access";
 import {
@@ -221,6 +222,7 @@ export default function CrmVistaGeneralView({ session }: { session: Session }) {
               </div>
             );
           })}
+          <TuAcceso session={session} variante="tarjeta" />
         </div>
       </section>
 
