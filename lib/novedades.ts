@@ -42,6 +42,14 @@ export const AREA_LABEL: Record<NovedadArea, string> = {
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: "2026-12-28-proyectado-seguidores",
+    fecha: "2026-12-28",
+    tipo: "mejora",
+    area: "general",
+    titulo: "Proyectado: seguidores por cliente y semana a la vista",
+    detalle: "La tabla suma seguidores totales y nuevos de cada cliente, y «Semana contra semana» vuelve a verse debajo con su selector.",
+  },
+  {
     id: "2026-12-28-proyectado-compacto",
     fecha: "2026-12-28",
     tipo: "mejora",
