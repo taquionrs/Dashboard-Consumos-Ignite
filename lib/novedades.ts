@@ -42,6 +42,14 @@ export const AREA_LABEL: Record<NovedadArea, string> = {
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: "2026-12-28-tiktok-en-cuentas",
+    fecha: "2026-12-28",
+    tipo: "mejora",
+    area: "general",
+    titulo: "La pauta de TikTok ya se suma en Cuentas",
+    detalle: "Al elegir una comunidad en Cuentas, el total y la tabla de campañas incluyen Meta y TikTok. En Proyectado, la columna de TikTok ahora se llama así.",
+  },
+  {
     id: "2026-12-28-proyectado-por-cuenta",
     fecha: "2026-12-28",
     tipo: "mejora",

@@ -32,7 +32,8 @@ interface Respuesta {
   cuentas?: { accountId: string; accountName: string; gasto: number }[];
   cuenta?: string | null;
   cliente?: { id: string; nombre: string } | null;
-  campanasCliente?: { campaignId: string; nombre: string; gasto: number; impresiones: number; alcance: number; clics: number; resultados: number }[];
+  tiktokSinDato?: boolean;
+  campanasCliente?: { plataforma: "Meta" | "TikTok"; campaignId: string; nombre: string; gasto: number; impresiones: number; alcance: number; clics: number; resultados: number }[];
   resumen?: Resumen;
   ejecucion?: { lineas: LineaConEjecucion[]; sinAsignar: number } | null;
   warnings?: string[];
@@ -170,7 +171,7 @@ export default function CuentasView({ session }: { session: Session }) {
         )}
         {data && (
           <div style={{ ...muted, fontSize: 12.5, marginTop: 10 }}>
-            {fmtDay(data.periodo.desde)} → {fmtDay(data.periodo.hasta)} ({data.periodo.dias} días) · Fuente: {data.fuente ?? "Meta Ads"} (Windsor.ai). Solo Meta por ahora: TikTok, YouTube y programmatic todavía no entran.
+            {fmtDay(data.periodo.desde)} → {fmtDay(data.periodo.hasta)} ({data.periodo.dias} días) · Fuente: {data.fuente ?? "Meta Ads"} (Windsor.ai). {cliente ? "Los anuncios, las creatividades y la segmentación son solo de Meta; YouTube y programmatic todavía no entran." : "Solo Meta por ahora: TikTok, YouTube y programmatic todavía no entran."}
           </div>
         )}
       </section>
@@ -245,6 +246,7 @@ export default function CuentasView({ session }: { session: Session }) {
           cliente={cliente}
           cuentaPaga={cliente ? cliente.nombre : (data.cuentas?.find((c) => c.accountId === data.cuenta)?.accountName ?? "")}
           paga={r ? { gasto: r.total.gasto, impresiones: r.total.impresiones, alcance: r.total.alcance } : null}
+          tiktokCliente={cliente && !data.tiktokSinDato ? (data.campanasCliente ?? []).filter((f) => f.plataforma === "TikTok").reduce((t, f) => t + f.gasto, 0) : null}
         />
       )}
 
@@ -821,7 +823,7 @@ function ShareBar({ parte, otra }: { parte: number | null; otra: number }) {
 }
 
 /** Orgánico de Instagram y Facebook del mismo período, para ver pauta y orgánico juntos. Datos: /api/cuentas/organico. */
-function OrganicoCard({ desde, hasta, cliente, cuentaPaga, paga }: { desde: string; hasta: string; cliente: ClienteComunidad | null; cuentaPaga: string; paga: { gasto: number; impresiones: number; alcance: number } | null }) {
+function OrganicoCard({ desde, hasta, cliente, cuentaPaga, paga, tiktokCliente }: { tiktokCliente: number | null; desde: string; hasta: string; cliente: ClienteComunidad | null; cuentaPaga: string; paga: { gasto: number; impresiones: number; alcance: number } | null }) {
   const [d, setD] = useState<OrganicoRespuesta | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -852,10 +854,12 @@ function OrganicoCard({ desde, hasta, cliente, cuentaPaga, paga }: { desde: stri
   // TikTok Ads que comparten una palabra con el nombre de la cuenta orgánica (se muestra cuál, para poder corregirlo a ojo).
   const gastoTiktok = useMemo(() => {
     if (!cuenta || cuenta.plataforma !== "tiktok") return null;
+    // Con un cliente elegido, la pauta es la de sus campañas (la cuenta de anuncios no se llama como la cuenta orgánica).
+    if (cliente) return tiktokCliente ? { gasto: tiktokCliente, nombres: cliente.nombre } : null;
     const palabras = palabrasDe(cuenta.nombre);
     const pares = (d?.pautaTiktok ?? []).filter((a) => palabras.some((w) => norm(a.accountName).includes(w)));
     return pares.length ? { gasto: pares.reduce((t, a) => t + a.gasto, 0), nombres: pares.map((a) => a.accountName).join(", ") } : null;
-  }, [cuenta, d]);
+  }, [cuenta, d, cliente, tiktokCliente]);
   const principales: [string, string][] = !cuenta
     ? []
     : cuenta.plataforma === "tiktok"
@@ -864,7 +868,7 @@ function OrganicoCard({ desde, hasta, cliente, cuentaPaga, paga }: { desde: stri
           ["Guardados (favoritos)", dato(cuenta.guardados)],
           ["Compartidos", dato(cuenta.compartidos)],
           ["Seguidores", dato(cuenta.seguidores)],
-          [gastoTiktok ? `Gasto en pauta (${gastoTiktok.nombres})` : "Gasto en pauta", gastoTiktok ? fmtMoney(gastoTiktok.gasto) : "Sin pauta en TikTok Ads"],
+          [gastoTiktok ? `Gasto en pauta (${gastoTiktok.nombres})` : "Gasto en pauta", gastoTiktok ? fmtMoney(gastoTiktok.gasto) : cliente && tiktokCliente === null ? "—" : "Sin pauta en TikTok Ads"],
         ]
       : cuenta.plataforma === "youtube"
         ? [
@@ -1093,15 +1097,19 @@ function OrganicoCard({ desde, hasta, cliente, cuentaPaga, paga }: { desde: stri
 function ClienteCard({ cliente, data }: { cliente: ClienteComunidad; data: Respuesta }) {
   const t = data.resumen?.total;
   const filas = data.campanasCliente ?? [];
+  const suma = (lista: typeof filas, campo: "gasto" | "impresiones" | "resultados") => lista.reduce((a, f) => a + f[campo], 0);
+  const meta = filas.filter((f) => f.plataforma === "Meta");
+  const tiktok = filas.filter((f) => f.plataforma === "TikTok");
   return (
     <section className="card">
       <div className="card-head">
         <div>
           <h2>
-            Pauta de {cliente.nombre}: {fmtMoney(t?.gasto ?? 0)}
+            Pauta de {cliente.nombre}: {fmtMoney(suma(filas, "gasto"))}
           </h2>
           <div className="card-sub">
-            {fmtNum(t?.campanas ?? 0)} campañas · {fmtNum(t?.impresiones ?? 0)} impresiones · {fmtNum(t?.conversiones ?? 0)} resultados.
+            Meta {fmtMoney(suma(meta, "gasto"))} · TikTok {data.tiktokSinDato ? "sin dato" : fmtMoney(suma(tiktok, "gasto"))}.{" "}
+            {fmtNum((t?.campanas ?? 0) + tiktok.length)} campañas · {fmtNum(suma(filas, "impresiones"))} impresiones · {fmtNum(suma(filas, "resultados"))} resultados.
             {cliente.campanas.length > 0 ? " La cuenta publicitaria se comparte con otras comunidades: se cuentan solo las campañas cuyo nombre lleva el de este cliente." : " Todas las campañas de la cuenta publicitaria son de este cliente."}
           </div>
         </div>
@@ -1114,6 +1122,7 @@ function ClienteCard({ cliente, data }: { cliente: ClienteComunidad; data: Respu
             <thead>
               <tr>
                 <th>Campaña</th>
+                <th>Plataforma</th>
                 <th className="num">Gasto</th>
                 <th className="num">Impresiones</th>
                 <th className="num">Alcance</th>
@@ -1123,8 +1132,9 @@ function ClienteCard({ cliente, data }: { cliente: ClienteComunidad; data: Respu
             </thead>
             <tbody>
               {filas.map((f) => (
-                <tr key={f.campaignId}>
+                <tr key={f.plataforma + f.campaignId}>
                   <td style={{ maxWidth: 380 }}>{f.nombre}</td>
+                  <td>{f.plataforma}</td>
                   <td className="num">{fmtMoney(f.gasto)}</td>
                   <td className="num">{fmtNum(f.impresiones)}</td>
                   <td className="num">{fmtNum(f.alcance)}</td>

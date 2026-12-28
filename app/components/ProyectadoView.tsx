@@ -17,7 +17,7 @@ const corta = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 const plata = (n: number) => n.toLocaleString("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 0 });
 const numero = (n: number) => Math.round(n).toLocaleString("es-AR");
 const consumo = (m: Montos) => (m.proyectado > 0 ? `${Math.round((m.gastado / m.proyectado) * 100)}%` : "—");
-const PLATAFORMA = { meta: "Meta", google: "Google", otras: "Otras" } as const;
+const PLATAFORMA = { meta: "Meta", google: "Google", otras: "TikTok" } as const;
 const limpiar = (err: any) => String(err?.message || err).replace(/^HTTP \d+ — /, "");
 const RED: Record<string, string> = { instagram: "Instagram", facebook: "Facebook", tiktok: "TikTok", youtube: "YouTube" };
 // Búsqueda por nombre: abre la hoja solo a quien tiene acceso, sin dejar su enlace en el código.
@@ -175,7 +175,7 @@ export default function ProyectadoView({ session }: { session: Session }) {
               </table>
             ) : (
               <table className="datatable">
-                <thead><tr><th>Cliente</th><th className="num">Total consumido</th><th className="num">Meta</th><th className="num">Google</th>{hayOtras && <th className="num">Otras</th>}<th className="num">% del proyectado</th></tr></thead>
+                <thead><tr><th>Cliente</th><th className="num">Total consumido</th><th className="num">Meta</th><th className="num">Google</th>{hayOtras && <th className="num">TikTok</th>}<th className="num">% del proyectado</th></tr></thead>
                 <tbody>
                   {delMes.map((c) => (
                     <tr key={c.id}>
