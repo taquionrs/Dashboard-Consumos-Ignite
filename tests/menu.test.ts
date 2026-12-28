@@ -7,11 +7,11 @@ const claves = (o: { key: string }[]) => o.map((x) => x.key);
 const TODO = opcionesDe({ pages: ["finanzas", "cuentas", "campanas", "web"], admin: true });
 
 test("opciones: cada persona recibe solo lo que ya puede abrir, en el orden de siempre", () => {
-  assert.deepEqual(claves(TODO), ["finanzas", "medios", "cuentas", "proyectado", "cortes", "equivalencias", "web", "usuarios"]);
-  assert.deepEqual(claves(opcionesDe({ pages: ["campanas", "alertas"], admin: false })), ["medios", "proyectado"]);
+  assert.deepEqual(claves(TODO), ["finanzas", "medios", "cuentas", "cortes", "equivalencias", "web", "usuarios"]);
+  assert.deepEqual(claves(opcionesDe({ pages: ["campanas", "alertas"], admin: false })), ["medios"]);
   assert.deepEqual(claves(opcionesDe({ pages: ["web"], admin: false })), ["web"]);
   assert.deepEqual(claves(opcionesDe({ pages: ["cuentas"], admin: false })), ["cuentas"]);
-  assert.deepEqual(claves(opcionesDe({ pages: ["finanzas"], admin: false })), ["finanzas", "proyectado", "cortes", "equivalencias"]);
+  assert.deepEqual(claves(opcionesDe({ pages: ["finanzas"], admin: false })), ["finanzas", "cortes", "equivalencias"]);
   assert.deepEqual(claves(opcionesDe({ pages: [], admin: true })), ["usuarios"]);
   assert.deepEqual(claves(opcionesDe({ pages: [], admin: false })), []);
   assert.equal(opcionesDe({ pages: ["anuncios"], admin: false })[0].href, "/medios/anuncios");
@@ -34,7 +34,7 @@ test("mover: un lugar, sin salirse de los bordes", () => {
 
 test("menú del encabezado: orden elegido, sin las apagadas, sin claves que la persona no tiene", () => {
   const pref = { orden: ["web", "usuarios"], ocultas: ["cortes", "fantasma"] };
-  assert.deepEqual(claves(opcionesDelMenu(TODO, pref)), ["web", "usuarios", "finanzas", "medios", "cuentas", "proyectado", "equivalencias"]);
+  assert.deepEqual(claves(opcionesDelMenu(TODO, pref)), ["web", "usuarios", "finanzas", "medios", "cuentas", "equivalencias"]);
   assert.deepEqual(menuNormalizado(TODO, pref).ocultas, ["cortes"]);
   assert.deepEqual(claves(opcionesDelMenu(TODO, null)), claves(TODO));
   assert.deepEqual(opcionesDelMenu(TODO, { orden: [], ocultas: claves(TODO) }), []);
