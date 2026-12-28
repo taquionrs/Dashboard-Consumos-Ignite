@@ -328,3 +328,37 @@ export async function fetchMediaPlanBudgetByCampaign(
   // `rows`: las filas por campaña del período, para avisar cuáles no cruzaron con ninguna campaña (ver app/api/campaigns).
   return { byCampaign, rows, months };
 }
+
+/**
+ * Hoja anual de proyectados por cliente (pestaña PARA_PULSO, una fila por cliente, plataforma y mes), por el mismo connector. Sus
+ * columnas tienen nombres propios (proy_*) para no mezclarse con las de la hoja maestra, que se consulta aparte.
+ */
+export async function fetchProyectadoClientes(now: Date = new Date()): Promise<{ rows: { cliente: string; plataforma: string; mes: string; presupuesto: number }[]; warning?: string }> {
+  try {
+    const desde = new Date(now.getFullYear() - 1, now.getMonth(), now.getDate());
+    const params = new URLSearchParams({
+      api_key: process.env.WINDSOR_API_KEY ?? "",
+      fields: "proy_cliente,proy_plataforma,proy_mes,proy_monto",
+      date_from: desde.toISOString().slice(0, 10),
+      date_to: now.toISOString().slice(0, 10),
+    });
+    const res = await fetch(`${WINDSOR_BASE_URL}/${SHEETS_CONNECTOR}?${params.toString()}`, { cache: "no-store", signal: AbortSignal.timeout(15000) });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const json = await res.json();
+    const data = Array.isArray(json) ? json : json?.data;
+    if (!Array.isArray(data)) throw new Error("respuesta inesperada");
+    // Las filas de la hoja maestra llegan con estas columnas vacías: se descartan.
+    const rows = data
+      .map((r: any) => ({
+        cliente: String(r.proy_cliente ?? "").trim(),
+        plataforma: String(r.proy_plataforma ?? "").trim(),
+        mes: String(r.proy_mes ?? "").trim().slice(0, 7),
+        presupuesto: Number(r.proy_monto ?? 0) || 0,
+      }))
+      .filter((r: { cliente: string; mes: string }) => r.cliente && r.mes);
+    if (!rows.length) throw new Error("no llegó ninguna fila: revisar que la pestaña PARA_PULSO siga conectada en Windsor.ai");
+    return { rows };
+  } catch (err: any) {
+    return { rows: [], warning: `Hoja de proyectados por cliente (Windsor.ai / Google Sheets): ${err?.message || err}` };
+  }
+}

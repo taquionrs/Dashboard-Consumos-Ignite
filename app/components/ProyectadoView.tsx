@@ -5,7 +5,7 @@ import { MediosHeader, MediosSubnav } from "./PageChrome";
 import { fetchJson } from "@/lib/clientFetch";
 import type { Session } from "@/lib/access";
 import {
-  FILAS_FIJAS, idDe, mesesElegibles, metricasVacias, semanasCerradas, sumarDias, sumarMetricas,
+  FILAS_FIJAS, PRIMER_MES_HOJA_ANUAL, idDe, mesesElegibles, metricasVacias, semanasCerradas, sumarDias, sumarMetricas,
   type FilaSeguidores, type Metricas, type Montos, type ProyectadoRespuesta, type SeguidoresRespuesta, type SemanaRespuesta,
 } from "@/lib/proyectadoCore";
 
@@ -22,7 +22,8 @@ const limpiar = (err: any) => String(err?.message || err).replace(/^HTTP \d+ —
 const RED: Record<string, string> = { instagram: "Instagram", facebook: "Facebook", tiktok: "TikTok", youtube: "YouTube" };
 // Búsqueda por nombre: abre la hoja solo a quien tiene acceso, sin dejar su enlace en el código.
 const HOJA = "Hoja maestra de proyectados - IGNITE";
-const BUSCAR_HOJA = `https://drive.google.com/drive/search?q=${encodeURIComponent("Hoja maestra de proyectados")}`;
+const HOJA_ANUAL = "TAQUION_PROYECTADO_VS_GASTO_2027";
+const buscarEnDrive = (nombre: string) => `https://drive.google.com/drive/search?q=${encodeURIComponent(nombre)}`;
 const oNada = (n: number | null) => (n === null ? "—" : numero(n));
 const sumaDe = (filas: FilaSeguidores[], campo: "total" | "nuevos" | "antes") =>
   filas.some((f) => f[campo] !== null) ? filas.reduce((a, f) => a + (f[campo] ?? 0), 0) : null;
@@ -89,16 +90,19 @@ export default function ProyectadoView({ session }: { session: Session }) {
 
   const redes = useDatos<SeguidoresRespuesta>(`/api/proyectado/seguidores?desde=${desde}`);
 
+  const anual = mes >= PRIMER_MES_HOJA_ANUAL;
+  // Las filas fijas: las de la hoja del mes si las trae; si no, las de siempre.
+  const fijas: readonly string[] = mensual.data?.filasHoja ?? FILAS_FIJAS;
   // Las pestañas: primero las de la tabla de Cuentas y después el resto de las cuentas con pauta.
-  const cuentas = new Map<string, string>(FILAS_FIJAS.map((n) => [idDe(n), n]));
+  const cuentas = new Map<string, string>(fijas.map((n) => [idDe(n), n]));
   mensual.data?.clientes.forEach((c) => cuentas.set(c.id, c.nombre));
   semana.data?.clientes.forEach((c) => cuentas.has(c.id) || cuentas.set(c.id, c.nombre));
   const elegida = cuentas.has(cuenta) ? cuenta : "";
 
   const sinDatos = (id: string, nombre: string) => ({ id, nombre, proyectado: 0, gastado: 0, campanas: [], porPlataforma: { meta: { proyectado: 0, gastado: 0 }, google: { proyectado: 0, gastado: 0 }, otras: { proyectado: 0, gastado: 0 } } });
   const conFijas = [
-    ...FILAS_FIJAS.map((n) => mensual.data?.clientes.find((c) => c.id === idDe(n)) ?? sinDatos(idDe(n), n)),
-    ...(mensual.data?.clientes ?? []).filter((c) => !FILAS_FIJAS.some((n) => idDe(n) === c.id)),
+    ...fijas.map((n) => mensual.data?.clientes.find((c) => c.id === idDe(n)) ?? sinDatos(idDe(n), n)),
+    ...(mensual.data?.clientes ?? []).filter((c) => !fijas.some((n) => idDe(n) === c.id)),
   ];
   const delMes = conFijas.filter((c) => !elegida || c.id === elegida);
   const deRedes = (redes.data?.cuentas ?? []).filter((c) => !elegida || c.clienteId === elegida);
@@ -142,15 +146,23 @@ export default function ProyectadoView({ session }: { session: Session }) {
           </label>
         </div>
         <div className="mock-note">
+          {anual ? (
+            <span>
+              El presupuesto de {nombreMes(mes)} se carga en <b>«{HOJA_ANUAL}»</b> (Google Sheets), una pestaña por mes. Pulso lo lee solo;
+              la primera vez de cada mes nuevo hay que sumar su pestaña a «PARA_PULSO».{" "}
+              <a href={buscarEnDrive(HOJA_ANUAL)} target="_blank" rel="noreferrer">Buscar la hoja en Drive</a>
+            </span>
+          ) : (
           <span>
             El presupuesto proyectado se carga en la <b>«{HOJA}»</b> (Google Sheets): una fila por campaña con las columnas
             <b> cliente, plataforma, mes, cuenta, campaña, presupuesto_proyectado</b>. Lo que cargues aparece acá en unos minutos.{" "}
-            <a href={BUSCAR_HOJA} target="_blank" rel="noreferrer">Buscar la hoja en Drive</a>
+            <a href={buscarEnDrive(HOJA)} target="_blank" rel="noreferrer">Buscar la hoja en Drive</a>
           </span>
+          )}
         </div>
         {!mensual.data ? (!mensual.error && <p>Cargando…</p>) : (
           <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-            <Grande titulo="Proyectado del mes" valor={totalMes.proyectado ? plata(totalMes.proyectado) : "Sin cargar"} detalle={totalMes.proyectado ? undefined : `La hoja maestra no tiene ${nombreMes(mes)}`} />
+            <Grande titulo="Proyectado del mes" valor={totalMes.proyectado ? plata(totalMes.proyectado) : "Sin cargar"} detalle={totalMes.proyectado ? undefined : `La hoja no tiene ${nombreMes(mes)}`} />
             <Grande titulo="Gastado" valor={plata(totalMes.gastado)} detalle={mensual.data.hasta ? `hasta el ${corta(mensual.data.hasta)}` : "el mes no empezó"} />
             <Grande titulo="Consumido" valor={consumo(comparable)} detalle={comparable.proyectado && sinPresupuesto ? `sin contar ${plata(sinPresupuesto)} de cuentas sin presupuesto` : undefined} />
           </div>

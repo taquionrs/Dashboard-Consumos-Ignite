@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { armarProyectado, armarSemana, armarSeguidores, cuentaDe, mesesElegibles, semanasCerradas } from "../lib/proyectadoCore";
+import { armarProyectado, armarSemana, armarSeguidores, cuentaDe, deHojaAnual, mesesElegibles, semanasCerradas } from "../lib/proyectadoCore";
 import { canAccess, requiredAccess } from "../lib/access";
 
 const fila = (cliente: string, plataforma: string, cuenta: string, campana: string, presupuesto: number) => ({ cliente, plataforma, cuenta, campana, presupuesto });
@@ -63,4 +63,20 @@ test("seguidores: total, ganados en la semana y en la anterior, por cuenta recon
   assert.equal(r[1].total, null);
   assert.equal(r[1].antes, null);
   assert.equal(requiredAccess("/api/proyectado/seguidores") !== null, true);
+});
+
+test("hoja anual: filas por cliente y plataforma, sin cuenta publicitaria", () => {
+  const r = (cliente: string, plataforma: string, presupuesto: number, mes = "2027-01") => ({ cliente, plataforma, mes, presupuesto });
+  const h = deHojaAnual([r("Enjambre", "meta", 10), r("Cortado en jarrito", "meta", 30), r("Cortado en jarrito", "tiktok", 5), r("Enfoque Federal", "google", 7), r("TQN - Growing 2 - LC", "meta", 50), r("Enjambre", "meta", 99, "2027-02")], "2027-01");
+  assert.deepEqual(h.nombres, ["El Enjambre", "Cortado en Jarrito", "Enfoque Federal", "TQN - Growing 2 - LC"]);
+  const c = armarProyectado(h.filas, [
+    gasto("1", "TQN - LC", "ENFOQUE FEDERAL | SEARCH | TQN", 3, "google"),
+    gasto("2", "TQN - Growing 2 - LC", "OTRA_COSA", 4),
+    gasto("2", "TQN - Growing 2 - LC", "X_CORTADO_EN_JARRITO", 2),
+  ]).clientes;
+  const por = (n: string) => c.find((x) => x.nombre === n)!;
+  assert.deepEqual([por("Cortado en Jarrito").proyectado, por("Cortado en Jarrito").gastado], [35, 2]);
+  assert.deepEqual([por("Enfoque Federal").proyectado, por("Enfoque Federal").gastado], [7, 3]);
+  assert.deepEqual([por("TQN - Growing 2 - LC").proyectado, por("TQN - Growing 2 - LC").gastado], [50, 4]);
+  assert.equal(por("El Enjambre").proyectado, 10);
 });
