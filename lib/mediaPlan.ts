@@ -122,7 +122,7 @@ export function multiMonthNote(months: string[]): string | undefined {
  * de la foto (lo que se proyectó entonces, aunque después se haya editado o borrado en la hoja); el mes en curso, los futuros y los
  * pasados sin foto salen de la hoja. Si la hoja falló pero todos los meses pedidos tienen foto, no hace falta la hoja.
  */
-async function targetsFor(months: string[], now: Date): Promise<{ targets: MediaPlanTarget[]; warning?: string }> {
+export async function targetsFor(months: string[], now: Date): Promise<{ targets: MediaPlanTarget[]; warning?: string }> {
   const actual = currentMonthKey(now);
   const [sheet, snaps] = await Promise.all([fetchMediaPlanTargets(), cargarProyectados(months.filter((m) => m < actual))]);
   if (sheet.warning && months.some((m) => !snaps.has(m))) return { targets: [], warning: sheet.warning };

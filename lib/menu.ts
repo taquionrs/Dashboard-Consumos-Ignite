@@ -7,7 +7,7 @@
  *   solo ofrece lo que la persona ya puede abrir (ver lib/access.ts).
  * - "Configuración" no está en la lista a propósito: siempre se ve, para no poder quedarte sin cómo volver a mostrar lo oculto.
  */
-import { CORTES_PATH, CUENTAS_PATH, EQUIVALENCIAS_PATH, MEDIOS_PAGES, PAGES, USERS_PATH, type Session } from "./access";
+import { CORTES_PATH, CUENTAS_PATH, EQUIVALENCIAS_PATH, MEDIOS_PAGES, PAGES, PROYECTADO_PATH, USERS_PATH, veProyectado, type Session } from "./access";
 
 export const CONFIGURACION_PATH = "/configuracion";
 export const CLAVE_ORDEN = "pulso_menu_orden";
@@ -15,7 +15,7 @@ export const CLAVE_OCULTAS = "pulso_menu_ocultas";
 /** Evento del navegador que avisa al encabezado que la preferencia cambió (el evento "storage" solo llega a OTRAS pestañas). */
 export const EVENTO_MENU = "pulso-menu-cambio";
 
-export type MenuKey = "finanzas" | "medios" | "cuentas" | "cortes" | "equivalencias" | "web" | "usuarios";
+export type MenuKey = "finanzas" | "medios" | "cuentas" | "cortes" | "proyectado" | "equivalencias" | "web" | "usuarios";
 
 export interface OpcionMenu {
   key: MenuKey;
@@ -40,6 +40,7 @@ export function opcionesDe(session: Pick<Session, "pages" | "admin">): OpcionMen
   const medios = PAGES.find((p) => MEDIOS_PAGES.includes(p.key) && session.pages.includes(p.key));
   if (medios) res.push({ key: "medios", enlace: "Ver perfil Medios →", label: "Medios", detalle: "Campañas, anuncios, comparación de plataformas y alertas", href: medios.path });
   if (session.pages.includes("cuentas")) res.push({ key: "cuentas", enlace: "Cuentas", label: "Cuentas", detalle: "Gasto por marca y ocasión contra el presupuesto del año", href: CUENTAS_PATH });
+  if (veProyectado(session)) res.push({ key: "proyectado", enlace: "Proyectado", label: "Proyectado del mes", detalle: "Presupuesto por cliente en Meta y Google contra lo gastado", href: PROYECTADO_PATH });
   if (finanzas) {
     res.push({ key: "cortes", enlace: "Cortes", label: "Cortes", detalle: "Foto congelada de un período de finanzas", href: CORTES_PATH });
     res.push({ key: "equivalencias", enlace: "Equivalencias", label: "Equivalencias", detalle: "A qué cliente de Superlum corresponde cada cuenta publicitaria", href: EQUIVALENCIAS_PATH });

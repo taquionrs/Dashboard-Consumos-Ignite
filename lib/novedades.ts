@@ -42,6 +42,14 @@ export const AREA_LABEL: Record<NovedadArea, string> = {
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: "2026-12-28-proyectado-del-mes",
+    fecha: "2026-12-28",
+    tipo: "nuevo",
+    area: "general",
+    titulo: "Proyectado del mes por cliente",
+    detalle: "Nueva pantalla «Proyectado»: el presupuesto de la hoja maestra por cliente, separado en Meta y Google, contra lo gastado. Se elige el mes y el cliente. La ven los perfiles Finanzas y Medios.",
+  },
+  {
     id: "2026-12-24-aviso-cambio-de-acceso",
     fecha: "2026-12-24",
     tipo: "nuevo",
