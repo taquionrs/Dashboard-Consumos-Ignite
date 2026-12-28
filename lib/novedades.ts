@@ -42,6 +42,14 @@ export const AREA_LABEL: Record<NovedadArea, string> = {
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: "2026-12-28-proyectado-hoja-2027",
+    fecha: "2026-12-28",
+    tipo: "mejora",
+    area: "general",
+    titulo: "Proyectado 2027 sale de la hoja anual",
+    detalle: "Desde enero de 2027, el presupuesto por cliente y plataforma se lee de la hoja TAQUION_PROYECTADO_VS_GASTO_2027. Elegí el mes en Medios → Proyectado.",
+  },
+  {
     id: "2026-12-28-proyectado-en-medios",
     fecha: "2026-12-28",
     tipo: "mejora",

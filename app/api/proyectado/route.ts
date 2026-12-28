@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
-import { targetsFor } from "@/lib/mediaPlan";
+import { fetchProyectadoClientes, targetsFor } from "@/lib/mediaPlan";
 import { fetchGoogleAdsCampaigns } from "@/lib/windsorCampaigns";
 import { fetchMetaCampaigns } from "@/lib/windsorMeta";
 import { fetchTiktokCampaigns } from "@/lib/windsorTiktok";
 import { hasWindsorCredentials, rangeFromDates, resolveDateRange } from "@/lib/windsor";
 import { cachedWithFallback, hasDegradedWarning, staleWarning, CACHE_FRESH_MS, CACHE_MAX_STALE_MS } from "@/lib/cache";
-import { armarProyectado, mesesElegibles, type ProyectadoRespuesta } from "@/lib/proyectadoCore";
+import { armarProyectado, deHojaAnual, mesesElegibles, PRIMER_MES_HOJA_ANUAL, type ProyectadoRespuesta } from "@/lib/proyectadoCore";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 90; // ver WINDSOR_TIMEOUT_MS en lib/windsorFetch.ts
@@ -35,8 +35,9 @@ export async function GET(request: Request) {
       load: async () => {
         const rango = hasta ? rangeFromDates(desde, hasta) : null;
         const sin = { campaigns: [], warnings: [] as string[], failed: false };
+        const anual = mes >= PRIMER_MES_HOJA_ANUAL;
         const [hoja, google, meta, tiktok] = await Promise.all([
-          targetsFor([mes], now),
+          anual ? fetchProyectadoClientes(now) : targetsFor([mes], now),
           rango ? fetchGoogleAdsCampaigns(rango) : sin,
           rango ? fetchMetaCampaigns(rango) : sin,
           rango ? fetchTiktokCampaigns(rango) : sin,
@@ -50,9 +51,10 @@ export async function GET(request: Request) {
           ...meta.campaigns.map((c) => ({ ...c, plataforma: "meta" })),
           ...tiktok.campaigns.map((c) => ({ ...c, plataforma: "tiktok" })),
         ];
-        const filas = hoja.targets.filter((t) => t.mes === mes || t.mes === desde);
+        const deAnual = "rows" in hoja ? deHojaAnual(hoja.rows, mes) : null;
+        const filas = "targets" in hoja ? hoja.targets.filter((t) => t.mes === mes || t.mes === desde) : deAnual!.filas;
         const warnings = [...google.warnings, ...meta.warnings, ...tiktok.warnings];
-        return { mes, hasta, ...armarProyectado(filas, gastos), warnings: warnings.length ? warnings : undefined };
+        return { mes, hasta, ...armarProyectado(filas, gastos), filasHoja: deAnual?.nombres.length ? deAnual.nombres : undefined, warnings: warnings.length ? warnings : undefined };
       },
       isClean: (r) => r.clientes.length > 0 && !hasDegradedWarning(r.warnings),
       describe: (r) => (r.warnings ?? []).join(" | "),

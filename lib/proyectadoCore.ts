@@ -30,7 +30,7 @@ export function columnaDe(plataforma: string): Columna {
 }
 
 /** Fragmentos (solo letras y números) que hacen que una campaña o un nombre de cliente sea de una comunidad. */
-const EXTRA: Record<string, string[]> = { "La Escapada": ["escapada"], "Todo un País": ["todounpais"], "Todos Valemos lo Mismo": ["valemoslomismo"] };
+const EXTRA: Record<string, string[]> = { "La Escapada": ["escapada"], "Todo un País": ["todounpais"], "Todos Valemos lo Mismo": ["valemoslomismo"], "Enfoque Federal": ["enfoquefederal"], "Sergio Doval": ["sergiodoval"] };
 const COMUNIDADES: { nombre: string; claves: string[] }[] = [
   ...CLIENTES_COMUNIDADES.map((c) => ({ nombre: c.nombre, claves: [...c.campanas.map(compacto), ...(EXTRA[c.nombre] ?? [])] })),
   ...Object.entries(EXTRA).filter(([n]) => !CLIENTES_COMUNIDADES.some((c) => c.nombre === n)).map(([nombre, claves]) => ({ nombre, claves })),
@@ -79,8 +79,11 @@ export function armarProyectado(filas: FilaHoja[], gastos: GastoCampana[]): { cl
   for (const f of vigentes) {
     const cuenta = nombreDeCuenta.get(normAccountId(f.cuenta)) || f.cliente;
     const nombreCliente = f.campana ? cuentaDe(f.campana, cuenta) : cuentaDe("", f.cliente || cuenta);
-    const clave = f.campana ? budgetKey(f.cuenta, f.campana) : `${normAccountId(f.cuenta)}:`;
-    const hit = campanaDe(clave, nombreCliente, columnaDe(f.plataforma), f.campana || "Cuenta completa (sin campaña en la hoja)");
+    // Las filas de la hoja anual son por cliente (sin cuenta publicitaria): cada cliente y plataforma tiene su renglón.
+    const columna = columnaDe(f.plataforma);
+    const porCliente = !f.cuenta && !f.campana;
+    const clave = porCliente ? `cliente:${idDe(nombreCliente)}:${columna}` : f.campana ? budgetKey(f.cuenta, f.campana) : `${normAccountId(f.cuenta)}:`;
+    const hit = campanaDe(clave, nombreCliente, columna, porCliente ? "Presupuesto cargado en la hoja" : f.campana || "Cuenta completa (sin campaña en la hoja)");
     anotar(hit.cliente, hit.campana, "proyectado", f.presupuesto);
   }
 
@@ -105,7 +108,24 @@ export function mesesElegibles(hoy: string): string[] {
   return [1, 0, -1, -2, -3, -4, -5, -6].map((d) => new Date(Date.UTC(y, m - 1 + d, 1)).toISOString().slice(0, 7));
 }
 
-export interface ProyectadoRespuesta { mes: string; hasta: string | null; clientes: ClienteProyectado[]; warnings?: string[] }
+export interface ProyectadoRespuesta { mes: string; hasta: string | null; clientes: ClienteProyectado[]; filasHoja?: string[]; warnings?: string[] }
+
+/** Desde este mes el presupuesto sale de la hoja anual por cliente (pestaña PARA_PULSO); los anteriores, de la hoja maestra. */
+export const PRIMER_MES_HOJA_ANUAL = "2027-01";
+
+export interface FilaCliente { cliente: string; plataforma: string; mes: string; presupuesto: number }
+
+/** Filas de un mes de la hoja anual y los clientes que trae, en el orden de la hoja. */
+export function deHojaAnual(rows: FilaCliente[], mes: string): { filas: FilaHoja[]; nombres: string[] } {
+  const filas = rows.filter((r) => r.mes === mes && r.cliente && r.presupuesto > 0)
+    .map((r) => ({ cliente: r.cliente, plataforma: r.plataforma, cuenta: "", campana: "", presupuesto: r.presupuesto }));
+  const nombres = new Map<string, string>();
+  for (const f of filas) {
+    const n = cuentaDe("", f.cliente);
+    if (!nombres.has(idDe(n))) nombres.set(idDe(n), n);
+  }
+  return { filas, nombres: [...nombres.values()] };
+}
 
 // ---------------------------------------------------------------------------
 // Semana cerrada (lunes a domingo) contra la anterior
