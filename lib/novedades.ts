@@ -42,6 +42,14 @@ export const AREA_LABEL: Record<NovedadArea, string> = {
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: "2026-12-28-proyectado-en-medios",
+    fecha: "2026-12-28",
+    tipo: "mejora",
+    area: "general",
+    titulo: "Proyectado ahora está dentro de Medios",
+    detalle: "Es la primera pestaña de Medios, antes de Campañas. Ya no aparece como enlace aparte en el menú de arriba.",
+  },
+  {
     id: "2026-12-28-tiktok-en-cuentas",
     fecha: "2026-12-28",
     tipo: "mejora",

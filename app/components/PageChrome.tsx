@@ -5,7 +5,7 @@ import NovedadesBell from "./NovedadesBell";
 import SessionLinks from "./SessionLinks";
 import PerfilesMenu from "./PerfilesMenu";
 import TuAcceso, { AvisoSinAcceso } from "./TuAcceso";
-import { veVistaGeneral, type PageKey, type Session } from "@/lib/access";
+import { veProyectado, veVistaGeneral, PROYECTADO_PATH, type PageKey, type Session } from "@/lib/access";
 
 /**
  * Encabezado y sub-navegación comunes. Se dibujan SIEMPRE, también mientras la
@@ -14,7 +14,7 @@ import { veVistaGeneral, type PageKey, type Session } from "@/lib/access";
  * (sesión que arma middleware.ts; ver lib/access.ts).
  */
 
-export function PageHeader({ title, sub, session, current, extra }: { title: string; sub: string; session: Session; current: "finanzas" | "medios" | "usuarios" | "equivalencias" | "cortes" | "proyectado" | "cuentas" | "web" | "configuracion" | "biblioteca" | "crm"; extra?: ReactNode }) {
+export function PageHeader({ title, sub, session, current, extra }: { title: string; sub: string; session: Session; current: "finanzas" | "medios" | "usuarios" | "equivalencias" | "cortes" | "cuentas" | "web" | "configuracion" | "biblioteca" | "crm"; extra?: ReactNode }) {
   return (
     <>
     <header className="top">
@@ -45,7 +45,8 @@ export function PageHeader({ title, sub, session, current, extra }: { title: str
   );
 }
 
-const MEDIOS_TABS: { key: PageKey; href: string; label: string }[] = [
+const MEDIOS_TABS: { key: PageKey | "proyectado"; href: string; label: string }[] = [
+  { key: "proyectado", href: PROYECTADO_PATH, label: "Proyectado" },
   { key: "campanas", href: "/medios", label: "Campañas" },
   { key: "anuncios", href: "/medios/anuncios", label: "Anuncios" },
   { key: "comparacion", href: "/medios/comparacion", label: "Comparación de plataformas" },
@@ -56,7 +57,7 @@ const MEDIOS_TABS: { key: PageKey; href: string; label: string }[] = [
 export function MediosSubnav({ current, session }: { current: string; session: Session }) {
   return (
     <nav className="medios-subnav">
-      {MEDIOS_TABS.filter((t) => session.pages.includes(t.key)).map((t) => (
+      {MEDIOS_TABS.filter((t) => (t.key === "proyectado" ? veProyectado(session) : session.pages.includes(t.key))).map((t) => (
         <a key={t.href} href={t.href} aria-current={t.href === current ? "page" : undefined}>
           {t.label}
         </a>

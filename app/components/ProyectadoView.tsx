@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { PageHeader } from "./PageChrome";
+import { MediosHeader, MediosSubnav } from "./PageChrome";
 import { fetchJson } from "@/lib/clientFetch";
 import type { Session } from "@/lib/access";
 import {
@@ -118,7 +118,8 @@ export default function ProyectadoView({ session }: { session: Session }) {
 
   return (
     <div className="wrap">
-      <PageHeader title="Pulso Ignite — Proyectado del mes" sub="Por cuenta: presupuesto contra gasto, y la semana cerrada contra la anterior" session={session} current="proyectado" />
+      <MediosHeader sub="Por cuenta: presupuesto contra gasto, y la semana cerrada contra la anterior" session={session} />
+      <MediosSubnav current="/proyectado" session={session} />
 
       {cuentas.size > 0 && (
         <div className="tabs" role="tablist" style={{ marginBottom: 14 }}>
