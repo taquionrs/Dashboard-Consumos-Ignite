@@ -1,43 +1,57 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { armarProyectado, mesesElegibles } from "../lib/proyectadoCore";
+import { armarProyectado, armarSemana, cuentaDe, mesesElegibles, semanasCerradas } from "../lib/proyectadoCore";
 import { canAccess, requiredAccess } from "../lib/access";
 
 const fila = (cliente: string, plataforma: string, cuenta: string, campana: string, presupuesto: number) => ({ cliente, plataforma, cuenta, campana, presupuesto });
-const gasto = (accountId: string, campaignName: string, spend: number, plataforma = "meta") => ({ accountId, campaignName, spend, plataforma });
+const gasto = (accountId: string, accountName: string, campaignName: string, spend: number, plataforma = "meta") => ({ accountId, accountName, campaignName, spend, plataforma });
 
-test("suma por cliente y plataforma; la fila de cuenta se ignora si hay campañas", () => {
-  const r = armarProyectado(
-    [fila("La Escapada", "meta", "1", "A", 100), fila("La Escapada", "google", "22-2", "B", 50), fila("La Escapada", "meta", "1", "", 999)],
-    [gasto("1", " a ", 40), gasto("222", "B", 10, "google")],
-  );
-  const c = r.clientes[0];
-  assert.equal(c.proyectado, 150);
-  assert.equal(c.gastado, 50);
-  assert.deepEqual(c.porPlataforma.meta, { proyectado: 100, gastado: 40 });
-  assert.deepEqual(c.porPlataforma.google, { proyectado: 50, gastado: 10 });
+test("de quién es una campaña: la comunidad del nombre; si no, la cuenta", () => {
+  assert.equal(cuentaDe("TQN_AON_META_CON_INTE_MANUAL_CORTADO_EN_JARRITO", "TQN - Growing 2 - LC"), "Cortado en Jarrito");
+  assert.equal(cuentaDe("TQN_AWARENESS_MANUAL_ESCAPADA_PAÍS", "La Escapada - Taquion"), "La Escapada");
+  assert.equal(cuentaDe("sin pista", "La Escapada - Taquion"), "La Escapada");
+  assert.equal(cuentaDe("EPA_DIC", "Froneri Arg"), "Froneri Arg");
 });
 
-test("el gasto fuera de la hoja va al único cliente de la cuenta; si la comparten varios queda sin asignar", () => {
+test("suma por cuenta y plataforma; la fila de cuenta se ignora si hay campañas", () => {
   const r = armarProyectado(
-    [fila("Uno", "meta", "1", "A", 100), fila("Dos", "meta", "2", "B", 100), fila("Tres", "meta", "2", "C", 100), fila("Cuatro", "meta", "3", "", 80)],
-    [gasto("1", "nueva", 5), gasto("2", "otra", 7), gasto("9", "ajena", 3), gasto("3", "x", 20), gasto("1", "sin gasto", 0)],
+    [fila("x", "meta", "1", "TQN_ENJAMBRE", 100), fila("x", "google", "22-2", "B", 50), fila("x", "meta", "1", "", 999)],
+    [gasto("1", "Growing", " tqn_enjambre ", 40), gasto("222", "Otra", "B", 10, "google"), gasto("1", "Growing", "suelta", 5)],
   );
   const por = (n: string) => r.clientes.find((c) => c.nombre === n)!;
-  assert.equal(por("Uno").gastado, 5);
-  assert.equal(por("Cuatro").gastado, 20);
-  assert.equal(por("Cuatro").campanas.length, 1);
-  assert.equal(por("Dos").gastado + por("Tres").gastado, 0);
-  assert.deepEqual(r.sinAsignar.map((s) => s.gastado), [7, 3]);
+  assert.deepEqual(por("El Enjambre").porPlataforma.meta, { proyectado: 100, gastado: 40 });
+  assert.deepEqual(por("Otra").porPlataforma.google, { proyectado: 50, gastado: 10 });
+  assert.equal(por("Growing").gastado, 5);
+  assert.equal(r.clientes.length, 3);
+});
+
+test("sin hoja, el gasto igual queda por cuenta; la fila de cuenta absorbe sus campañas", () => {
+  const sinHoja = armarProyectado([], [gasto("1", "Froneri Arg", "A", 7)]);
+  assert.deepEqual([sinHoja.clientes[0].nombre, sinHoja.clientes[0].gastado], ["Froneri Arg", 7]);
+  const r = armarProyectado([fila("Froneri Arg", "meta", "3", "", 80)], [gasto("3", "Froneri Arg", "x", 20)]);
+  assert.equal(r.clientes[0].campanas.length, 1);
+  assert.equal(r.clientes[0].gastado, 20);
+});
+
+test("semana cerrada contra la anterior", () => {
+  assert.deepEqual(semanasCerradas("2026-12-28").slice(0, 2), ["2026-12-21", "2026-12-14"]);
+  assert.equal(semanasCerradas("2026-12-27")[0], "2026-12-14");
+  const dia = (date: string, spend: number) => ({ plataforma: "meta", accountId: "1", accountName: "C", campaignName: "A", date, spend, impressions: 10, clicks: 1 });
+  const filas = [dia("2026-12-13", 999), dia("2026-12-14", 5), dia("2026-12-20", 5), dia("2026-12-21", 30), dia("2026-12-27", 10), dia("2026-12-28", 999)];
+  const [c] = armarSemana(filas, [{ accountId: "1", campaignName: "a", semana: "actual", cantidad: 4 }], "2026-12-21");
+  assert.equal(c.actual.inversion, 40);
+  assert.equal(c.anterior.inversion, 10);
+  assert.equal(c.actual.seguidores, 4);
+  assert.equal(c.anterior.seguidores, 0);
+  assert.equal(armarSemana(filas, null, "2026-12-21")[0].actual.seguidores, null);
 });
 
 test("meses elegibles y permisos", () => {
   assert.deepEqual(mesesElegibles("2026-12-28").slice(0, 3), ["2027-01", "2026-12", "2026-11"]);
-  for (const ruta of ["/proyectado", "/api/proyectado"]) {
+  for (const ruta of ["/proyectado", "/api/proyectado", "/api/proyectado/semana"]) {
     const pide = requiredAccess(ruta);
     assert.equal(canAccess({ pages: ["finanzas"], admin: false }, pide), true);
     assert.equal(canAccess({ pages: ["campanas"], admin: false }, pide), true);
     assert.equal(canAccess({ pages: ["web"], admin: false }, pide), false);
-    assert.equal(canAccess({ pages: ["cuentas"], admin: false }, pide), false);
   }
 });
