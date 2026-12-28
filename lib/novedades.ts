@@ -42,6 +42,14 @@ export const AREA_LABEL: Record<NovedadArea, string> = {
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: "2026-12-28-proyectado-compacto",
+    fecha: "2026-12-28",
+    tipo: "mejora",
+    area: "general",
+    titulo: "Proyectado sin tanto scroll",
+    detalle: "Presupuesto, Semana y Seguidores se ven de a uno, con botones. La tabla muestra una línea por cliente.",
+  },
+  {
     id: "2026-12-28-proyectado-hoja-2027",
     fecha: "2026-12-28",
     tipo: "mejora",
