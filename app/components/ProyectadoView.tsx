@@ -17,7 +17,7 @@ const corta = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 const plata = (n: number) => n.toLocaleString("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 0 });
 const numero = (n: number) => Math.round(n).toLocaleString("es-AR");
 const consumo = (m: Montos) => (m.proyectado > 0 ? `${Math.round((m.gastado / m.proyectado) * 100)}%` : "—");
-const PLATAFORMA = { meta: "Meta", google: "Google", otras: "TikTok" } as const;
+const PLATAFORMA = { meta: "Meta", google: "Google", linkedin: "LinkedIn", otras: "TikTok" } as const;
 const limpiar = (err: any) => String(err?.message || err).replace(/^HTTP \d+ — /, "");
 const RED: Record<string, string> = { instagram: "Instagram", facebook: "Facebook", tiktok: "TikTok", youtube: "YouTube" };
 // Búsqueda por nombre: abre la hoja solo a quien tiene acceso, sin dejar su enlace en el código.
@@ -32,6 +32,7 @@ const QUE_ES = {
   "Meta": "Lo consumido en anuncios de Facebook e Instagram.",
   "Google": "Lo consumido en Google Ads: anuncios en el buscador, en otros sitios y en YouTube.",
   "TikTok": "Lo consumido en anuncios de TikTok.",
+  "LinkedIn": "Anuncios en LinkedIn. Pulso todavía no lee lo gastado ahí: solo cuenta el presupuesto cargado.",
   "Seguidores": "Total de seguidores de las redes del cliente (Instagram, Facebook, TikTok y YouTube) que se pueden leer. Quien sigue en dos redes cuenta dos veces. «—» es que no hay dato.",
   "Nuevos": "Seguidores ganados en la semana elegida en «Semana contra semana», con y sin anuncios. Instagram y TikTok cuentan las altas; Facebook y YouTube además restan las bajas.",
   "Plataforma": "Dónde se publicó el anuncio: Meta (Facebook e Instagram), Google o TikTok.",
@@ -129,7 +130,7 @@ export default function ProyectadoView({ session }: { session: Session }) {
   semana.data?.clientes.forEach((c) => cuentas.has(c.id) || cuentas.set(c.id, c.nombre));
   const elegida = cuentas.has(cuenta) ? cuenta : "";
 
-  const sinDatos = (id: string, nombre: string) => ({ id, nombre, proyectado: 0, gastado: 0, campanas: [], porPlataforma: { meta: { proyectado: 0, gastado: 0 }, google: { proyectado: 0, gastado: 0 }, otras: { proyectado: 0, gastado: 0 } } });
+  const sinDatos = (id: string, nombre: string) => ({ id, nombre, proyectado: 0, gastado: 0, campanas: [], porPlataforma: { meta: { proyectado: 0, gastado: 0 }, google: { proyectado: 0, gastado: 0 }, linkedin: { proyectado: 0, gastado: 0 }, otras: { proyectado: 0, gastado: 0 } } });
   const conFijas = [
     ...fijas.map((n) => mensual.data?.clientes.find((c) => c.id === idDe(n)) ?? sinDatos(idDe(n), n)),
     ...(mensual.data?.clientes ?? []).filter((c) => !fijas.some((n) => idDe(n) === c.id)),
@@ -156,14 +157,16 @@ export default function ProyectadoView({ session }: { session: Session }) {
   const hayAnterior = hayDatos(anterior);
   const deQuien = elegida ? ` de ${cuentas.get(elegida)}` : "";
   const hayOtras = delMes.some((c) => c.porPlataforma.otras.proyectado || c.porPlataforma.otras.gastado);
+
+  const hayLinkedin = delMes.some((c) => c.porPlataforma.linkedin.proyectado || c.porPlataforma.linkedin.gastado);
   const avisos = [...new Set([...(mensual.data?.warnings ?? []), ...(semana.data?.warnings ?? []), ...(redes.data?.warnings ?? [])])];
   const rango = (d: string) => `${corta(d)} al ${corta(sumarDias(d, 6))}`;
 
   const seguidoresDe = (id: string, campo: "total" | "nuevos") =>
     redes.data ? oNada(sumaDe(redes.data.cuentas.filter((f) => f.clienteId === id), campo)) : redes.error ? "—" : "…";
 
-  const sumaPlataforma = (p: "meta" | "google" | "otras") => delTotal.reduce((a, c) => ({ proyectado: a.proyectado + c.porPlataforma[p].proyectado, gastado: a.gastado + c.porPlataforma[p].gastado }), { proyectado: 0, gastado: 0 });
-  const columnas = 4 + (comparable.proyectado > 0 ? 1 : 0) + (hayOtras ? 1 : 0) + 3;
+  const sumaPlataforma = (p: "meta" | "google" | "linkedin" | "otras") => delTotal.reduce((a, c) => ({ proyectado: a.proyectado + c.porPlataforma[p].proyectado, gastado: a.gastado + c.porPlataforma[p].gastado }), { proyectado: 0, gastado: 0 });
+  const columnas = 4 + (comparable.proyectado > 0 ? 1 : 0) + (hayOtras ? 1 : 0) + (hayLinkedin ? 1 : 0) + 3;
   const filaCliente = (c: (typeof delMes)[number]) => (
     <tr key={c.id}>
       <td><button type="button" onClick={() => setCuenta(c.id)} style={{ background: "none", border: 0, padding: 0, color: "var(--accent)", cursor: "pointer", font: "inherit" }}>{c.nombre}</button></td>
@@ -172,6 +175,7 @@ export default function ProyectadoView({ session }: { session: Session }) {
       {comparable.proyectado > 0 && <td className="num">{consumo(c)}</td>}
       {gasto(c.porPlataforma.meta)}{gasto(c.porPlataforma.google)}
       {hayOtras && gasto(c.porPlataforma.otras)}
+      {hayLinkedin && gasto(c.porPlataforma.linkedin)}
       <td className="num">{seguidoresDe(c.id, "total")}</td>
       <td className="num">{seguidoresDe(c.id, "nuevos")}</td>
     </tr>
@@ -231,7 +235,7 @@ export default function ProyectadoView({ session }: { session: Session }) {
                 <table className="datatable">
                   <thead>
                     <tr>
-                      <Th dato="Cliente" num={false} /><Th dato="Proyectado" /><Th dato="Consumido" />{comparable.proyectado > 0 && <Th dato="% del proyectado" />}<Th dato="Meta" /><Th dato="Google" />{hayOtras && <Th dato="TikTok" />}
+                      <Th dato="Cliente" num={false} /><Th dato="Proyectado" /><Th dato="Consumido" />{comparable.proyectado > 0 && <Th dato="% del proyectado" />}<Th dato="Meta" /><Th dato="Google" />{hayOtras && <Th dato="TikTok" />}{hayLinkedin && <Th dato="LinkedIn" />}
                       <Th dato="Seguidores" />
                       <Th dato="Nuevos">Nuevos {rango(desde)}</Th>
                     </tr>
@@ -246,6 +250,7 @@ export default function ProyectadoView({ session }: { session: Session }) {
                         {comparable.proyectado > 0 && <td className="num">{consumo(comparable)}</td>}
                         {gasto(sumaPlataforma("meta"))}{gasto(sumaPlataforma("google"))}
                         {hayOtras && gasto(sumaPlataforma("otras"))}
+                        {hayLinkedin && gasto(sumaPlataforma("linkedin"))}
                         <td /><td />
                       </tr>
                     )}
@@ -256,11 +261,11 @@ export default function ProyectadoView({ session }: { session: Session }) {
               )}
             </div>
             <Glosario
-              datos={["Cliente", "Proyectado", "Consumido", "% del proyectado", "Meta", "Google", "TikTok", "Seguidores", "Nuevos"]}
+              datos={["Cliente", "Proyectado", "Consumido", "% del proyectado", "Meta", "Google", "TikTok", ...(hayLinkedin ? ["LinkedIn" as const] : []), "Seguidores", "Nuevos"]}
               nota="«Total de la hoja» suma solo a los clientes de la hoja de presupuestos; los de «Fuera de la hoja» tienen gasto pero no presupuesto cargado ahí."
             />
             <div style={{ ...GRIS, marginTop: 10 }}>
-              El presupuesto se carga en <a href={BUSCAR_HOJA} target="_blank" rel="noreferrer">{HOJA}</a>, una pestaña por mes, desde enero de 2027.
+              El presupuesto se carga en <a href={BUSCAR_HOJA} target="_blank" rel="noreferrer">{HOJA}</a>, una pestaña por mes, desde diciembre de 2026.
               {anual ? " Cada mes nuevo se suma a «PARA_PULSO»." : ` ${nombreMes(mes)} es anterior a esa hoja.`}
             </div>
           </>
