@@ -42,6 +42,14 @@ export const AREA_LABEL: Record<NovedadArea, string> = {
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: "2026-12-28-proyectado-por-cuenta",
+    fecha: "2026-12-28",
+    tipo: "mejora",
+    area: "general",
+    titulo: "Proyectado: una pestaña por cuenta y semana contra semana",
+    detalle: "Cada cuenta tiene su pestaña, con proyectado contra gastado en grande y la última semana cerrada contra la anterior: inversión, impresiones, clics y seguidores, y el total de seguidores de cada red. La pantalla dice dónde cargar el presupuesto. Las comunidades se reconocen por el nombre de la campaña.",
+  },
+  {
     id: "2026-12-28-proyectado-del-mes",
     fecha: "2026-12-28",
     tipo: "nuevo",

@@ -1,18 +1,17 @@
 /**
- * «Proyectado del mes»: lo cargado en la hoja maestra de proyectados, sumado por cliente y plataforma, contra lo gastado en Windsor.
+ * «Proyectado del mes»: presupuesto de la hoja maestra contra lo gastado, por cuenta, y la semana cerrada contra la anterior.
  * Sin dependencias del servidor, para poder probarlo.
  *
- * - El cliente es el de la columna "cliente" de la hoja.
- * - Misma regla que el resto de Pulso: si una cuenta tiene presupuesto por campaña, su fila de cuenta se ignora.
- * - El gasto de una campaña va al cliente de su fila. Si no está en la hoja y la cuenta es de un solo cliente, va a ese cliente;
- *   si la cuenta la comparten varios (o no figura), queda en "sin asignar" en vez de repartirse a ojo.
+ * De quién es una campaña: si su nombre dice una comunidad, es de esa comunidad (varias comparten cuenta publicitaria);
+ * si no, de su cuenta publicitaria. En las filas de la hoja sin campaña con gasto, vale la columna "cliente".
  */
-import { budgetKey, normAccountId, normCampaignName } from "./matchKeys";
+import { CLIENTES_COMUNIDADES, compacto } from "./clientesComunidades";
+import { budgetKey, normAccountId } from "./matchKeys";
 
 export type Columna = "meta" | "google" | "otras";
 
 export interface FilaHoja { cliente: string; plataforma: string; cuenta: string; campana: string; presupuesto: number }
-export interface GastoCampana { plataforma: string; accountId: string; campaignName: string; spend: number }
+export interface GastoCampana { plataforma: string; accountId: string; accountName: string; campaignName: string; spend: number }
 
 export interface Montos { proyectado: number; gastado: number }
 export interface CampanaProyectada extends Montos { columna: Columna; nombre: string }
@@ -22,7 +21,6 @@ export interface ClienteProyectado extends Montos {
   porPlataforma: Record<Columna, Montos>;
   campanas: CampanaProyectada[];
 }
-export interface Proyectado { clientes: ClienteProyectado[]; sinAsignar: CampanaProyectada[] }
 
 export function columnaDe(plataforma: string): Columna {
   const p = plataforma.toLowerCase();
@@ -31,73 +29,74 @@ export function columnaDe(plataforma: string): Columna {
   return "otras";
 }
 
-const idDe = (nombre: string) => nombre.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "") || "sincliente";
+/** Fragmentos (solo letras y números) que hacen que una campaña o un nombre de cliente sea de una comunidad. */
+const EXTRA: Record<string, string[]> = { "La Escapada": ["escapada"], "Todo un País": ["todounpais"], "Todos Valemos lo Mismo": ["valemoslomismo"] };
+const COMUNIDADES: { nombre: string; claves: string[] }[] = [
+  ...CLIENTES_COMUNIDADES.map((c) => ({ nombre: c.nombre, claves: [...c.campanas.map(compacto), ...(EXTRA[c.nombre] ?? [])] })),
+  ...Object.entries(EXTRA).filter(([n]) => !CLIENTES_COMUNIDADES.some((c) => c.nombre === n)).map(([nombre, claves]) => ({ nombre, claves })),
+];
+
+export function cuentaDe(campana: string, respaldo: string): string {
+  for (const texto of [campana, respaldo]) {
+    const t = compacto(texto);
+    const c = COMUNIDADES.find((x) => x.claves.some((k) => t.includes(k)));
+    if (c) return c.nombre;
+  }
+  return respaldo.trim() || "Sin nombre de cuenta";
+}
+
+export const idDe = (nombre: string) => compacto(nombre) || "sinnombre";
 const vacio = (): Record<Columna, Montos> => ({ meta: { proyectado: 0, gastado: 0 }, google: { proyectado: 0, gastado: 0 }, otras: { proyectado: 0, gastado: 0 } });
 
-export function armarProyectado(filas: FilaHoja[], gastos: GastoCampana[]): Proyectado {
+export function armarProyectado(filas: FilaHoja[], gastos: GastoCampana[]): { clientes: ClienteProyectado[] } {
   const conCampanas = new Set(filas.filter((f) => f.campana).map((f) => normAccountId(f.cuenta)));
   const vigentes = filas.filter((f) => f.campana || !conCampanas.has(normAccountId(f.cuenta)));
+  const nombreDeCuenta = new Map(gastos.map((g) => [normAccountId(g.accountId), g.accountName]));
 
   const clientes = new Map<string, ClienteProyectado>();
   const porCampana = new Map<string, { cliente: ClienteProyectado; campana: CampanaProyectada }>();
-  const porCuenta = new Map<string, Set<ClienteProyectado>>();
-
-  const sumar = (c: ClienteProyectado, col: Columna, campo: keyof Montos, v: number) => {
-    c[campo] += v;
-    c.porPlataforma[col][campo] += v;
+  const de = (nombre: string) => {
+    let c = clientes.get(idDe(nombre));
+    if (!c) clientes.set(idDe(nombre), (c = { id: idDe(nombre), nombre, proyectado: 0, gastado: 0, porPlataforma: vacio(), campanas: [] }));
+    return c;
+  };
+  const anotar = (cliente: ClienteProyectado, campana: CampanaProyectada, campo: keyof Montos, v: number) => {
+    campana[campo] += v;
+    cliente[campo] += v;
+    cliente.porPlataforma[campana.columna][campo] += v;
+  };
+  const campanaDe = (clave: string, nombreCliente: string, columna: Columna, nombre: string) => {
+    let hit = porCampana.get(clave);
+    if (!hit) {
+      const cliente = de(nombreCliente);
+      const campana = { columna, nombre, proyectado: 0, gastado: 0 };
+      cliente.campanas.push(campana);
+      porCampana.set(clave, (hit = { cliente, campana }));
+    }
+    return hit;
   };
 
   for (const f of vigentes) {
-    const nombre = f.cliente.trim() || "Sin cliente en la hoja";
-    const id = idDe(nombre);
-    let c = clientes.get(id);
-    if (!c) clientes.set(id, (c = { id, nombre, proyectado: 0, gastado: 0, porPlataforma: vacio(), campanas: [] }));
-    const col = columnaDe(f.plataforma);
+    const cuenta = nombreDeCuenta.get(normAccountId(f.cuenta)) || f.cliente;
+    const nombreCliente = f.campana ? cuentaDe(f.campana, cuenta) : cuentaDe("", f.cliente || cuenta);
     const clave = f.campana ? budgetKey(f.cuenta, f.campana) : `${normAccountId(f.cuenta)}:`;
-    let hit = porCampana.get(clave);
-    if (!hit) {
-      const campana = { columna: col, nombre: f.campana || "Cuenta completa (sin campaña en la hoja)", proyectado: 0, gastado: 0 };
-      c.campanas.push(campana);
-      porCampana.set(clave, (hit = { cliente: c, campana }));
-    }
-    hit.campana.proyectado += f.presupuesto;
-    sumar(hit.cliente, hit.campana.columna, "proyectado", f.presupuesto);
-    const cuenta = normAccountId(f.cuenta);
-    porCuenta.set(cuenta, (porCuenta.get(cuenta) ?? new Set()).add(c));
+    const hit = campanaDe(clave, nombreCliente, columnaDe(f.plataforma), f.campana || "Cuenta completa (sin campaña en la hoja)");
+    anotar(hit.cliente, hit.campana, "proyectado", f.presupuesto);
   }
 
-  const sinAsignar = new Map<string, CampanaProyectada>();
   for (const g of gastos) {
     if (!(g.spend > 0)) continue;
-    const col = columnaDe(g.plataforma);
-    const cuenta = normAccountId(g.accountId);
+    const nombreCliente = cuentaDe(g.campaignName, g.accountName);
     const exacta = porCampana.get(budgetKey(g.accountId, g.campaignName));
-    if (exacta) {
-      exacta.campana.gastado += g.spend;
-      sumar(exacta.cliente, col, "gastado", g.spend);
-      continue;
-    }
-    const duenos = [...(porCuenta.get(cuenta) ?? [])];
-    const clave = `${cuenta}:${normCampaignName(g.campaignName)}`;
-    if (duenos.length === 1) {
-      const general = porCampana.get(`${cuenta}:`);
-      if (general) {
-        general.campana.gastado += g.spend;
-      } else {
-        duenos[0].campanas.push({ columna: col, nombre: g.campaignName, proyectado: 0, gastado: g.spend });
-      }
-      sumar(duenos[0], col, "gastado", g.spend);
-    } else {
-      const s = sinAsignar.get(clave) ?? { columna: col, nombre: g.campaignName, proyectado: 0, gastado: 0 };
-      s.gastado += g.spend;
-      sinAsignar.set(clave, s);
-    }
+    const general = porCampana.get(`${normAccountId(g.accountId)}:`);
+    const hit = exacta ?? (general && general.cliente.id === idDe(nombreCliente) ? general : campanaDe(budgetKey(g.accountId, g.campaignName), nombreCliente, columnaDe(g.plataforma), g.campaignName));
+    anotar(hit.cliente, hit.campana, "gastado", g.spend);
   }
 
   const porMonto = (a: Montos, b: Montos) => b.proyectado - a.proyectado || b.gastado - a.gastado;
   const lista = [...clientes.values()].sort(porMonto);
   lista.forEach((c) => c.campanas.sort(porMonto));
-  return { clientes: lista, sinAsignar: [...sinAsignar.values()].sort(porMonto) };
+  return { clientes: lista };
 }
 
 /** Meses que se pueden mirar: los 6 anteriores, el actual y el siguiente ("AAAA-MM"), del más nuevo al más viejo. */
@@ -106,4 +105,98 @@ export function mesesElegibles(hoy: string): string[] {
   return [1, 0, -1, -2, -3, -4, -5, -6].map((d) => new Date(Date.UTC(y, m - 1 + d, 1)).toISOString().slice(0, 7));
 }
 
-export interface ProyectadoRespuesta extends Proyectado { mes: string; hasta: string | null; warnings?: string[] }
+export interface ProyectadoRespuesta { mes: string; hasta: string | null; clientes: ClienteProyectado[]; warnings?: string[] }
+
+// ---------------------------------------------------------------------------
+// Semana cerrada (lunes a domingo) contra la anterior
+// ---------------------------------------------------------------------------
+
+export const sumarDias = (iso: string, dias: number) => new Date(Date.parse(`${iso}T12:00:00Z`) + dias * 86400000).toISOString().slice(0, 10);
+
+/** Lunes de las últimas 8 semanas ya terminadas, de la más nueva a la más vieja. */
+export function semanasCerradas(hoy: string): string[] {
+  const dia = (new Date(`${hoy}T12:00:00Z`).getUTCDay() + 6) % 7; // 0 = lunes
+  const ultima = sumarDias(hoy, -dia - 7);
+  return Array.from({ length: 8 }, (_, i) => sumarDias(ultima, -7 * i));
+}
+
+export interface Metricas { inversion: number; inversionMeta: number; impresiones: number; clics: number; seguidores: number | null }
+export interface FilaDia { plataforma: string; accountId: string; accountName: string; campaignName: string; date: string; spend: number; impressions: number; clicks: number }
+/** Seguidores ganados por campaña en una semana (solo Meta). */
+export interface Seguidores { accountId: string; campaignName: string; semana: "actual" | "anterior"; cantidad: number }
+export interface CampanaSemana { nombre: string; columna: Columna; actual: Metricas; anterior: Metricas }
+export interface ClienteSemana { id: string; nombre: string; actual: Metricas; anterior: Metricas; campanas: CampanaSemana[] }
+export interface SemanaRespuesta { desde: string; hasta: string; anteriorDesde: string; anteriorHasta: string; clientes: ClienteSemana[]; warnings?: string[] }
+
+export const metricasVacias = (seguidores: number | null = 0): Metricas => ({ inversion: 0, inversionMeta: 0, impresiones: 0, clics: 0, seguidores });
+export function sumarMetricas(a: Metricas, b: Metricas): Metricas {
+  return {
+    inversion: a.inversion + b.inversion, inversionMeta: a.inversionMeta + b.inversionMeta,
+    impresiones: a.impresiones + b.impresiones, clics: a.clics + b.clics,
+    seguidores: a.seguidores === null || b.seguidores === null ? null : a.seguidores + b.seguidores,
+  };
+}
+
+/** `seguidores` null = no se pudieron consultar: se muestran sin dato, nunca en cero. */
+export function armarSemana(filas: FilaDia[], seguidores: Seguidores[] | null, desde: string): ClienteSemana[] {
+  const sin = seguidores === null ? null : 0;
+  const campanas = new Map<string, CampanaSemana & { cliente: string }>();
+  const de = (accountId: string, accountName: string, campaignName: string, columna: Columna) => {
+    const clave = budgetKey(accountId, campaignName);
+    let c = campanas.get(clave);
+    if (!c) campanas.set(clave, (c = { nombre: campaignName, columna, cliente: cuentaDe(campaignName, accountName), actual: metricasVacias(sin), anterior: metricasVacias(sin) }));
+    return c;
+  };
+  const anteriorDesde = sumarDias(desde, -7);
+  for (const f of filas) {
+    if (f.date < anteriorDesde || f.date > sumarDias(desde, 6)) continue;
+    if (!(f.spend > 0 || f.impressions > 0)) continue;
+    const col = columnaDe(f.plataforma);
+    const m = de(f.accountId, f.accountName, f.campaignName, col)[f.date >= desde ? "actual" : "anterior"];
+    m.inversion += f.spend;
+    if (col === "meta") m.inversionMeta += f.spend;
+    m.impresiones += f.impressions;
+    m.clics += f.clicks;
+  }
+  for (const s of seguidores ?? []) {
+    const c = campanas.get(budgetKey(s.accountId, s.campaignName));
+    if (c) c[s.semana].seguidores = (c[s.semana].seguidores ?? 0) + s.cantidad;
+  }
+
+  const clientes = new Map<string, ClienteSemana>();
+  for (const { cliente, ...c } of campanas.values()) {
+    let x = clientes.get(idDe(cliente));
+    if (!x) clientes.set(idDe(cliente), (x = { id: idDe(cliente), nombre: cliente, actual: metricasVacias(sin), anterior: metricasVacias(sin), campanas: [] }));
+    x.actual = sumarMetricas(x.actual, c.actual);
+    x.anterior = sumarMetricas(x.anterior, c.anterior);
+    x.campanas.push(c);
+  }
+  const lista = [...clientes.values()].sort((a, b) => b.actual.inversion - a.actual.inversion);
+  lista.forEach((c) => c.campanas.sort((a, b) => b.actual.inversion - a.actual.inversion));
+  return lista;
+}
+
+// ---------------------------------------------------------------------------
+// Seguidores totales de cada red (orgánico + pauta)
+// ---------------------------------------------------------------------------
+
+/** Las filas y el orden de la tabla que pidió Cuentas: aparecen siempre, aunque no tengan datos. */
+export const FILAS_FIJAS = ["Todo un País", "La Escapada", "El Enjambre", "Todos Valemos lo Mismo", "Cortado en Jarrito"];
+
+export interface CuentaRed { plataforma: string; accountId: string; nombre: string; seguidores: number | null; seguidoresNuevos: number | null }
+export interface FilaSeguidores { clienteId: string; red: string; nombre: string; total: number | null; nuevos: number | null; antes: number | null }
+export interface SeguidoresRespuesta { desde: string; cuentas: FilaSeguidores[]; warnings?: string[] }
+
+export function armarSeguidores(actual: CuentaRed[], anterior: CuentaRed[]): FilaSeguidores[] {
+  const previas = new Map(anterior.map((c) => [`${c.plataforma}:${c.accountId}`, c]));
+  return actual
+    .map((c) => ({
+      clienteId: idDe(cuentaDe(c.nombre, c.nombre)),
+      red: c.plataforma,
+      nombre: c.nombre,
+      total: c.seguidores,
+      nuevos: c.seguidoresNuevos,
+      antes: previas.get(`${c.plataforma}:${c.accountId}`)?.seguidoresNuevos ?? null,
+    }))
+    .sort((a, b) => a.nombre.localeCompare(b.nombre, "es") || a.red.localeCompare(b.red));
+}
