@@ -42,6 +42,22 @@ export const AREA_LABEL: Record<NovedadArea, string> = {
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: "2026-12-28-proyectado-glosario",
+    fecha: "2026-12-28",
+    tipo: "mejora",
+    area: "general",
+    titulo: "Proyectado: qué significa cada dato",
+    detalle: "Pasá el mouse por el nombre de una columna o tarjeta, o abrí «¿Qué significa cada dato?», para ver qué incluye.",
+  },
+  {
+    id: "2026-12-28-proyectado-total-hoja",
+    fecha: "2026-12-28",
+    tipo: "mejora",
+    area: "general",
+    titulo: "Proyectado: el total del mes es el de la hoja",
+    detalle: "En los meses de la hoja anual, proyectado y consumido suman solo a sus clientes. Los demás se ven abajo, fuera del total.",
+  },
+  {
     id: "2026-12-28-proyectado-consumido",
     fecha: "2026-12-28",
     tipo: "mejora",

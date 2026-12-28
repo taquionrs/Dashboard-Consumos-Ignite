@@ -23,6 +23,41 @@ const RED: Record<string, string> = { instagram: "Instagram", facebook: "Faceboo
 // Búsqueda por nombre: abre la hoja solo a quien tiene acceso, sin dejar su enlace en el código.
 const HOJA = "TAQUION_PROYECTADO_VS_GASTO_2027";
 const BUSCAR_HOJA = `https://drive.google.com/drive/search?q=${encodeURIComponent(HOJA)}`;
+/** Qué incluye cada dato, en palabras simples. Se ve al pasar el mouse por su nombre y en «¿Qué significa cada dato?». */
+const QUE_ES = {
+  "Cliente": "La marca o comunidad. Cada campaña se asigna al cliente cuyo nombre aparece en el nombre de la campaña; si no dice ninguno, va a su cuenta publicitaria. Tocá un nombre para ver sus campañas.",
+  "Proyectado": "El presupuesto planificado para el mes: cuánta plata se pensó invertir en anuncios. Sale de la hoja de presupuestos.",
+  "Consumido": "La plata ya gastada en anuncios de Meta, Google y TikTok desde el día 1 del mes hasta hoy, como la informa cada plataforma (puede no incluir impuestos).",
+  "% del proyectado": "Qué parte del presupuesto ya se gastó: consumido dividido proyectado. 100% es todo el presupuesto; más de 100% es que se pasó.",
+  "Meta": "Lo consumido en anuncios de Facebook e Instagram.",
+  "Google": "Lo consumido en Google Ads: anuncios en el buscador, en otros sitios y en YouTube.",
+  "TikTok": "Lo consumido en anuncios de TikTok.",
+  "Seguidores": "Total de seguidores de las redes del cliente (Instagram, Facebook, TikTok y YouTube) que se pueden leer. Quien sigue en dos redes cuenta dos veces. «—» es que no hay dato.",
+  "Nuevos": "Seguidores ganados en la semana elegida en «Semana contra semana», con y sin anuncios. Instagram y TikTok cuentan las altas; Facebook y YouTube además restan las bajas.",
+  "Plataforma": "Dónde se publicó el anuncio: Meta (Facebook e Instagram), Google o TikTok.",
+  "Inversión": "La plata gastada en anuncios de Meta, Google y TikTok en esa semana (de lunes a domingo).",
+  "Impresiones": "Cuántas veces se mostró un anuncio. Si una persona lo ve tres veces, cuenta tres.",
+  "Clics": "Toques o clics en los anuncios, según cada plataforma. En Meta pueden incluir reacciones o visitas al perfil, no solo idas a un sitio.",
+  "Costo por clic": "Cuánto costó en promedio cada clic: inversión dividido clics. Cuanto más bajo, mejor.",
+  "Seguidores por pauta (Meta)": "Seguidores de Instagram y «me gusta» de páginas de Facebook que llegaron por los anuncios. No cuenta los que llegaron solos.",
+  "Costo por seguidor (Meta)": "Toda la inversión en Meta de la semana dividida por los seguidores que llegaron por anuncios. Incluye campañas que no buscaban seguidores.",
+} as const;
+type Dato = keyof typeof QUE_ES;
+
+const Th = ({ dato, num = true, children }: { dato: Dato; num?: boolean; children?: React.ReactNode }) => (
+  <th className={num ? "num" : undefined} title={QUE_ES[dato]} style={{ cursor: "help" }}>{children ?? dato} <span aria-hidden="true">ⓘ</span></th>
+);
+
+const Glosario = ({ datos, nota }: { datos: Dato[]; nota?: string }) => (
+  <details style={{ marginTop: 10, fontSize: 12.5 }}>
+    <summary style={{ cursor: "pointer", color: "var(--accent)", fontWeight: 600 }}>¿Qué significa cada dato?</summary>
+    <dl style={{ margin: "8px 0 0", display: "grid", gap: 6 }}>
+      {datos.map((d) => <div key={d}><dt style={{ display: "inline", fontWeight: 700 }}>{d}: </dt><dd style={{ display: "inline", margin: 0, color: "var(--text-secondary)" }}>{QUE_ES[d]}</dd></div>)}
+    </dl>
+    {nota && <p style={{ ...GRIS, margin: "8px 0 0" }}>{nota}</p>}
+  </details>
+);
+
 const oNada = (n: number | null) => (n === null ? "—" : numero(n));
 const sumaDe = (filas: FilaSeguidores[], campo: "total" | "nuevos" | "antes") =>
   filas.some((f) => f[campo] !== null) ? filas.reduce((a, f) => a + (f[campo] ?? 0), 0) : null;
@@ -41,10 +76,10 @@ function useDatos<T>(url: string) {
   return { data, error };
 }
 
-function Grande({ titulo, valor, detalle }: { titulo: string; valor: string; detalle?: string }) {
+function Grande({ titulo, valor, detalle, ayuda }: { titulo: string; valor: string; detalle?: string; ayuda?: string }) {
   return (
-    <div style={{ flex: "1 1 150px", border: "1px solid var(--border)", borderRadius: 8, padding: "8px 12px" }}>
-      <div style={{ ...GRIS, textTransform: "uppercase", letterSpacing: ".05em" }}>{titulo}</div>
+    <div title={ayuda} style={{ flex: "1 1 150px", border: "1px solid var(--border)", borderRadius: 8, padding: "8px 12px", cursor: ayuda ? "help" : undefined }}>
+      <div style={{ ...GRIS, textTransform: "uppercase", letterSpacing: ".05em" }}>{titulo}{ayuda && <span aria-hidden="true"> ⓘ</span>}</div>
       <div style={{ fontSize: 21, fontWeight: 800, lineHeight: 1.25, fontVariantNumeric: "tabular-nums" }}>{valor}</div>
       {detalle && <div style={GRIS}>{detalle}</div>}
     </div>
@@ -54,7 +89,7 @@ function Grande({ titulo, valor, detalle }: { titulo: string; valor: string; det
 const variacion = (a: number | null, b: number | null) =>
   a === null || b === null || b === 0 ? "" : `${a >= b ? "▲" : "▼"} ${Math.abs(Math.round(((a - b) / b) * 100))}% · `;
 
-const INDICADORES: { titulo: string; de: (m: Metricas) => number | null; como: (n: number) => string }[] = [
+const INDICADORES: { titulo: Dato; de: (m: Metricas) => number | null; como: (n: number) => string }[] = [
   { titulo: "Inversión", de: (m) => m.inversion, como: plata },
   { titulo: "Impresiones", de: (m) => m.impresiones, como: numero },
   { titulo: "Clics", de: (m) => m.clics, como: numero },
@@ -102,9 +137,15 @@ export default function ProyectadoView({ session }: { session: Session }) {
   const delMes = conFijas.filter((c) => !elegida || c.id === elegida);
   const deRedes = (redes.data?.cuentas ?? []).filter((c) => !elegida || c.clienteId === elegida);
   const ambas = deRedes.filter((f) => f.nuevos !== null && f.antes !== null);
-  const totalMes = delMes.reduce((a, c) => ({ proyectado: a.proyectado + c.proyectado, gastado: a.gastado + c.gastado }), { proyectado: 0, gastado: 0 });
+  // Con hoja por cliente, el total del mes es el de sus filas (proyectado y consumido de los mismos clientes); el resto va aparte.
+  const enHoja = new Set((mensual.data?.filasHoja ?? []).map(idDe));
+  const separa = enHoja.size > 0 && !elegida;
+  const delTotal = separa ? delMes.filter((c) => enHoja.has(c.id)) : delMes;
+  const fuera = separa ? delMes.filter((c) => !enHoja.has(c.id)) : [];
+  const gastoFuera = fuera.reduce((a, c) => a + c.gastado, 0);
+  const totalMes = delTotal.reduce((a, c) => ({ proyectado: a.proyectado + c.proyectado, gastado: a.gastado + c.gastado }), { proyectado: 0, gastado: 0 });
   // El porcentaje solo compara cuentas con presupuesto: el gasto de las demás lo inflaría.
-  const conPresupuesto = delMes.filter((c) => c.proyectado > 0);
+  const conPresupuesto = delTotal.filter((c) => c.proyectado > 0);
   const comparable = { proyectado: totalMes.proyectado, gastado: conPresupuesto.reduce((a, c) => a + c.gastado, 0) };
   const sinPresupuesto = totalMes.gastado - comparable.gastado;
   const deLaSemana = (semana.data?.clientes ?? []).filter((c) => !elegida || c.id === elegida);
@@ -117,6 +158,21 @@ export default function ProyectadoView({ session }: { session: Session }) {
 
   const seguidoresDe = (id: string, campo: "total" | "nuevos") =>
     redes.data ? oNada(sumaDe(redes.data.cuentas.filter((f) => f.clienteId === id), campo)) : redes.error ? "—" : "…";
+
+  const sumaPlataforma = (p: "meta" | "google" | "otras") => delTotal.reduce((a, c) => ({ proyectado: a.proyectado + c.porPlataforma[p].proyectado, gastado: a.gastado + c.porPlataforma[p].gastado }), { proyectado: 0, gastado: 0 });
+  const columnas = 4 + (comparable.proyectado > 0 ? 1 : 0) + (hayOtras ? 1 : 0) + 3;
+  const filaCliente = (c: (typeof delMes)[number]) => (
+    <tr key={c.id}>
+      <td><button type="button" onClick={() => setCuenta(c.id)} style={{ background: "none", border: 0, padding: 0, color: "var(--accent)", cursor: "pointer", font: "inherit" }}>{c.nombre}</button></td>
+      <td className="num">{c.proyectado ? plata(c.proyectado) : "—"}</td>
+      <td className="num"><b>{plata(c.gastado)}</b></td>
+      {comparable.proyectado > 0 && <td className="num">{consumo(c)}</td>}
+      {gasto(c.porPlataforma.meta)}{gasto(c.porPlataforma.google)}
+      {hayOtras && gasto(c.porPlataforma.otras)}
+      <td className="num">{seguidoresDe(c.id, "total")}</td>
+      <td className="num">{seguidoresDe(c.id, "nuevos")}</td>
+    </tr>
+  );
 
   return (
     <div className="wrap">
@@ -146,17 +202,17 @@ export default function ProyectadoView({ session }: { session: Session }) {
         {!mensual.data ? (!mensual.error && <p>Cargando…</p>) : (
           <>
             <div style={FILA}>
-              <Grande titulo="Proyectado del mes" valor={totalMes.proyectado ? plata(totalMes.proyectado) : "Sin cargar"} />
-              <Grande titulo="Consumido" valor={plata(totalMes.gastado)} detalle={mensual.data.hasta ? `hasta el ${corta(mensual.data.hasta)}` : "el mes no empezó"} />
-              {comparable.proyectado > 0 && <Grande titulo="% del proyectado" valor={consumo(comparable)} detalle={comparable.proyectado && sinPresupuesto ? `sin contar ${plata(sinPresupuesto)} sin presupuesto` : undefined} />}
-              {elegida && <Grande titulo="Seguidores totales" valor={seguidoresDe(elegida, "total")} />}
-              {elegida && <Grande titulo={`Nuevos ${rango(desde)}`} valor={seguidoresDe(elegida, "nuevos")}
+              <Grande ayuda={QUE_ES["Proyectado"]} titulo="Proyectado del mes" valor={totalMes.proyectado ? plata(totalMes.proyectado) : "Sin cargar"} />
+              <Grande ayuda={QUE_ES["Consumido"]} titulo="Consumido" valor={plata(totalMes.gastado)} detalle={[mensual.data.hasta ? `hasta el ${corta(mensual.data.hasta)}` : "el mes no empezó", gastoFuera ? `aparte, ${plata(gastoFuera)} fuera de la hoja` : ""].filter(Boolean).join(" · ")} />
+              {comparable.proyectado > 0 && <Grande ayuda={QUE_ES["% del proyectado"]} titulo="% del proyectado" valor={consumo(comparable)} detalle={comparable.proyectado && sinPresupuesto ? `sin contar ${plata(sinPresupuesto)} sin presupuesto` : undefined} />}
+              {elegida && <Grande ayuda={QUE_ES["Seguidores"]} titulo="Seguidores totales" valor={seguidoresDe(elegida, "total")} />}
+              {elegida && <Grande ayuda={QUE_ES["Nuevos"]} titulo={`Nuevos ${rango(desde)}`} valor={seguidoresDe(elegida, "nuevos")}
                 detalle={redes.data ? `${variacion(sumaDe(ambas, "nuevos"), sumaDe(ambas, "antes"))}semana anterior ${oNada(sumaDe(deRedes, "antes"))}` : undefined} />}
             </div>
             <div className="table-scroll-x" style={CAJA}>
               {elegida ? (
                 <table className="datatable">
-                  <thead><tr><th>Campaña</th><th>Plataforma</th><th className="num">Proyectado</th><th className="num">Consumido</th>{comparable.proyectado > 0 && <th className="num">% del proyectado</th>}</tr></thead>
+                  <thead><tr><th>Campaña</th><Th dato="Plataforma" num={false} /><Th dato="Proyectado" /><Th dato="Consumido" />{comparable.proyectado > 0 && <Th dato="% del proyectado" />}</tr></thead>
                   <tbody>
                     {(delMes[0]?.campanas ?? []).map((c, i) => (
                       <tr key={`${c.nombre}-${i}`}>
@@ -171,28 +227,34 @@ export default function ProyectadoView({ session }: { session: Session }) {
                 <table className="datatable">
                   <thead>
                     <tr>
-                      <th>Cliente</th><th className="num">Proyectado</th><th className="num">Consumido</th>{comparable.proyectado > 0 && <th className="num">% del proyectado</th>}<th className="num">Meta</th><th className="num">Google</th>{hayOtras && <th className="num">TikTok</th>}
-                      <th className="num" title="Total de sus redes: quien sigue en dos cuenta dos veces">Seguidores</th>
-                      <th className="num" title="Seguidores ganados en la semana elegida abajo, con y sin pauta">Nuevos {rango(desde)}</th>
+                      <Th dato="Cliente" num={false} /><Th dato="Proyectado" /><Th dato="Consumido" />{comparable.proyectado > 0 && <Th dato="% del proyectado" />}<Th dato="Meta" /><Th dato="Google" />{hayOtras && <Th dato="TikTok" />}
+                      <Th dato="Seguidores" />
+                      <Th dato="Nuevos">Nuevos {rango(desde)}</Th>
                     </tr>
                   </thead>
                   <tbody>
-                    {delMes.map((c) => (
-                      <tr key={c.id}>
-                        <td><button type="button" onClick={() => setCuenta(c.id)} style={{ background: "none", border: 0, padding: 0, color: "var(--accent)", cursor: "pointer", font: "inherit" }}>{c.nombre}</button></td>
-                        <td className="num">{c.proyectado ? plata(c.proyectado) : "—"}</td>
-                        <td className="num"><b>{plata(c.gastado)}</b></td>
-                        {comparable.proyectado > 0 && <td className="num">{consumo(c)}</td>}
-                        {gasto(c.porPlataforma.meta)}{gasto(c.porPlataforma.google)}
-                        {hayOtras && gasto(c.porPlataforma.otras)}
-                        <td className="num">{seguidoresDe(c.id, "total")}</td>
-                        <td className="num">{seguidoresDe(c.id, "nuevos")}</td>
+                    {delTotal.map(filaCliente)}
+                    {separa && (
+                      <tr style={{ fontWeight: 700, background: "var(--surface-2)" }}>
+                        <td>Total de la hoja</td>
+                        <td className="num">{plata(totalMes.proyectado)}</td>
+                        <td className="num">{plata(totalMes.gastado)}</td>
+                        {comparable.proyectado > 0 && <td className="num">{consumo(comparable)}</td>}
+                        {gasto(sumaPlataforma("meta"))}{gasto(sumaPlataforma("google"))}
+                        {hayOtras && gasto(sumaPlataforma("otras"))}
+                        <td /><td />
                       </tr>
-                    ))}
+                    )}
+                    {fuera.length > 0 && <tr><td colSpan={columnas} style={GRIS}>Fuera de la hoja (no suman al total)</td></tr>}
+                    {fuera.map(filaCliente)}
                   </tbody>
                 </table>
               )}
             </div>
+            <Glosario
+              datos={["Cliente", "Proyectado", "Consumido", "% del proyectado", "Meta", "Google", "TikTok", "Seguidores", "Nuevos"]}
+              nota="«Total de la hoja» suma solo a los clientes de la hoja de presupuestos; los de «Fuera de la hoja» tienen gasto pero no presupuesto cargado ahí."
+            />
             <div style={{ ...GRIS, marginTop: 10 }}>
               El presupuesto se carga en <a href={BUSCAR_HOJA} target="_blank" rel="noreferrer">{HOJA}</a>, una pestaña por mes, desde enero de 2027.
               {anual ? " Cada mes nuevo se suma a «PARA_PULSO»." : ` ${nombreMes(mes)} es anterior a esa hoja.`}
@@ -218,15 +280,16 @@ export default function ProyectadoView({ session }: { session: Session }) {
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: 10 }}>
             {INDICADORES.map((i) => {
               const b = i.de(anterior);
-              return <Grande key={i.titulo} titulo={i.titulo} valor={i.de(actual) === null ? "—" : i.como(i.de(actual)!)} detalle={`${variacion(i.de(actual), b)}antes ${b === null ? "—" : i.como(b)}`} />;
+              return <Grande key={i.titulo} ayuda={QUE_ES[i.titulo]} titulo={i.titulo} valor={i.de(actual) === null ? "—" : i.como(i.de(actual)!)} detalle={`${variacion(i.de(actual), b)}antes ${b === null ? "—" : i.como(b)}`} />;
             })}
           </div>
         )}
+        <Glosario datos={INDICADORES.map((i) => i.titulo)} nota="▲ y ▼ comparan con la semana anterior." />
         {elegida && deLaSemana[0] && (
           <div className="table-scroll-x" style={{ ...CAJA, marginTop: 12 }}>
             <table className="datatable">
               <thead>
-                <tr><th>Campaña</th><th>Plataforma</th>{INDICADORES.map((i) => <th key={i.titulo} className="num">{i.titulo}</th>)}</tr>
+                <tr><th>Campaña</th><Th dato="Plataforma" num={false} />{INDICADORES.map((i) => <Th key={i.titulo} dato={i.titulo} />)}</tr>
               </thead>
               <tbody>
                 {deLaSemana[0].campanas.map((c) => (
