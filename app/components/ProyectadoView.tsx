@@ -70,8 +70,7 @@ const Valor = ({ m, i }: { m: Metricas; i: (typeof INDICADORES)[number] }) => {
 
 const gasto = (m: Montos) => <td className="num" title={m.proyectado ? `Proyectado: ${plata(m.proyectado)}` : undefined}>{m.gastado || m.proyectado ? plata(m.gastado) : "—"}</td>;
 
-/** Lo que se mira de a una cosa por vez, para que la pantalla entre sin bajar. */
-const VISTAS = [["presupuesto", "Presupuesto"], ["semana", "Semana"], ["seguidores", "Seguidores"]] as const;
+/** Las tablas largas se desplazan dentro de su recuadro. */
 const CAJA = { maxHeight: "46vh", overflow: "auto" } as const;
 const FILA = { display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 12 } as const;
 
@@ -81,7 +80,6 @@ export default function ProyectadoView({ session }: { session: Session }) {
   const [mes, setMes] = useState(hoy.slice(0, 7));
   const [desde, setDesde] = useState(semanas[0]);
   const [cuenta, setCuenta] = useState("");
-  const [vista, setVista] = useState<(typeof VISTAS)[number][0]>("presupuesto");
   const mensual = useDatos<ProyectadoRespuesta>(`/api/proyectado?mes=${mes}`);
   const semana = useDatos<SemanaRespuesta>(`/api/proyectado/semana?desde=${desde}`);
 
@@ -117,14 +115,8 @@ export default function ProyectadoView({ session }: { session: Session }) {
   const avisos = [...new Set([...(mensual.data?.warnings ?? []), ...(semana.data?.warnings ?? []), ...(redes.data?.warnings ?? [])])];
   const rango = (d: string) => `${corta(d)} al ${corta(sumarDias(d, 6))}`;
 
-  const selectorSemana = (
-    <label>Semana{" "}
-      <select value={desde} onChange={(e) => setDesde(e.target.value)}>
-        {semanas.map((s) => <option key={s} value={s}>{rango(s)}</option>)}
-      </select>
-    </label>
-  );
-  const error = vista === "presupuesto" ? mensual.error : vista === "semana" ? semana.error : redes.error;
+  const seguidoresDe = (id: string, campo: "total" | "nuevos") =>
+    redes.data ? oNada(sumaDe(redes.data.cuentas.filter((f) => f.clienteId === id), campo)) : redes.error ? "—" : "…";
 
   return (
     <div className="wrap">
@@ -142,27 +134,24 @@ export default function ProyectadoView({ session }: { session: Session }) {
 
       <div className="card">
         <div className="card-head" style={{ alignItems: "center" }}>
-          <div className="chip-row">
-            {VISTAS.map(([id, nombre]) => (
-              <button key={id} type="button" className="chip" aria-pressed={vista === id} onClick={() => setVista(id)}>{nombre}</button>
-            ))}
-          </div>
-          {vista === "presupuesto" ? (
-            <label>Mes{" "}
-              <select value={mes} onChange={(e) => setMes(e.target.value)}>
-                {mesesElegibles(hoy).map((m) => <option key={m} value={m}>{nombreMes(m)}</option>)}
-              </select>
-            </label>
-          ) : selectorSemana}
+          <h2>Proyectado contra gastado</h2>
+          <label>Mes{" "}
+            <select value={mes} onChange={(e) => setMes(e.target.value)}>
+              {mesesElegibles(hoy).map((m) => <option key={m} value={m}>{nombreMes(m)}</option>)}
+            </select>
+          </label>
         </div>
-        {error && <div className="mock-note"><span>{error}</span></div>}
-
-        {vista === "presupuesto" && (!mensual.data ? (!mensual.error && <p>Cargando…</p>) : (
+        {mensual.error && <div className="mock-note"><span>{mensual.error}</span></div>}
+        {redes.error && <div className="mock-note"><span>Seguidores: {redes.error}</span></div>}
+        {!mensual.data ? (!mensual.error && <p>Cargando…</p>) : (
           <>
             <div style={FILA}>
               <Grande titulo="Proyectado del mes" valor={totalMes.proyectado ? plata(totalMes.proyectado) : "Sin cargar"} />
               <Grande titulo="Gastado" valor={plata(totalMes.gastado)} detalle={mensual.data.hasta ? `hasta el ${corta(mensual.data.hasta)}` : "el mes no empezó"} />
               <Grande titulo="Consumido" valor={consumo(comparable)} detalle={comparable.proyectado && sinPresupuesto ? `sin contar ${plata(sinPresupuesto)} sin presupuesto` : undefined} />
+              {elegida && <Grande titulo="Seguidores totales" valor={seguidoresDe(elegida, "total")} />}
+              {elegida && <Grande titulo={`Nuevos ${rango(desde)}`} valor={seguidoresDe(elegida, "nuevos")}
+                detalle={redes.data ? `${variacion(sumaDe(ambas, "nuevos"), sumaDe(ambas, "antes"))}semana anterior ${oNada(sumaDe(deRedes, "antes"))}` : undefined} />}
             </div>
             <div className="table-scroll-x" style={CAJA}>
               {elegida ? (
@@ -180,7 +169,13 @@ export default function ProyectadoView({ session }: { session: Session }) {
                 </table>
               ) : (
                 <table className="datatable">
-                  <thead><tr><th>Cliente</th><th className="num">Proyectado</th><th className="num">Gastado</th><th className="num">Consumido</th><th className="num">Meta</th><th className="num">Google</th>{hayOtras && <th className="num">TikTok</th>}</tr></thead>
+                  <thead>
+                    <tr>
+                      <th>Cliente</th><th className="num">Proyectado</th><th className="num">Gastado</th><th className="num">Consumido</th><th className="num">Meta</th><th className="num">Google</th>{hayOtras && <th className="num">TikTok</th>}
+                      <th className="num" title="Total de sus redes: quien sigue en dos cuenta dos veces">Seguidores</th>
+                      <th className="num" title="Seguidores ganados en la semana elegida abajo, con y sin pauta">Nuevos {rango(desde)}</th>
+                    </tr>
+                  </thead>
                   <tbody>
                     {delMes.map((c) => (
                       <tr key={c.id}>
@@ -190,6 +185,8 @@ export default function ProyectadoView({ session }: { session: Session }) {
                         <td className="num">{consumo(c)}</td>
                         {gasto(c.porPlataforma.meta)}{gasto(c.porPlataforma.google)}
                         {hayOtras && gasto(c.porPlataforma.otras)}
+                        <td className="num">{seguidoresDe(c.id, "total")}</td>
+                        <td className="num">{seguidoresDe(c.id, "nuevos")}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -201,63 +198,50 @@ export default function ProyectadoView({ session }: { session: Session }) {
               {anual ? " Cada mes nuevo se suma a «PARA_PULSO»." : ` ${nombreMes(mes)} es anterior a esa hoja.`}
             </div>
           </>
-        ))}
+        )}
+      </div>
 
-        {vista === "semana" && (!semana.data ? (!semana.error && <p>Cargando…</p>) : (
-          <>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 10, marginBottom: 12 }}>
-              {INDICADORES.map((i) => {
-                const b = i.de(anterior);
-                return <Grande key={i.titulo} titulo={i.titulo} valor={i.de(actual) === null ? "—" : i.como(i.de(actual)!)} detalle={`${variacion(i.de(actual), b)}antes ${b === null ? "—" : i.como(b)}`} />;
-              })}
-            </div>
-            {elegida && deLaSemana[0] && (
-              <div className="table-scroll-x" style={CAJA}>
-                <table className="datatable">
-                  <thead>
-                    <tr><th>Campaña</th><th>Plataforma</th>{INDICADORES.map((i) => <th key={i.titulo} className="num">{i.titulo}</th>)}</tr>
-                  </thead>
-                  <tbody>
-                    {deLaSemana[0].campanas.map((c) => (
-                      <tr key={c.nombre}>
-                        <td>{c.nombre}</td>
-                        <td>{PLATAFORMA[c.columna]}</td>
-                        {INDICADORES.map((i) => (
-                          <td key={i.titulo} className="num"><Valor m={c.actual} i={i} /><div style={GRIS}>antes <Valor m={c.anterior} i={i} /></div></td>
-                        ))}
-                      </tr>
+      <div className="card">
+        <div className="card-head" style={{ alignItems: "center" }}>
+          <div>
+            <h2>Semana contra semana</h2>
+            <div className="card-sub">{rango(desde)} contra {rango(sumarDias(desde, -7))}</div>
+          </div>
+          <label>Semana{" "}
+            <select value={desde} onChange={(e) => setDesde(e.target.value)}>
+              {semanas.map((s) => <option key={s} value={s}>{rango(s)}</option>)}
+            </select>
+          </label>
+        </div>
+        {semana.error && <div className="mock-note"><span>{semana.error}</span></div>}
+        {!semana.data ? (!semana.error && <p>Cargando…</p>) : (
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: 10 }}>
+            {INDICADORES.map((i) => {
+              const b = i.de(anterior);
+              return <Grande key={i.titulo} titulo={i.titulo} valor={i.de(actual) === null ? "—" : i.como(i.de(actual)!)} detalle={`${variacion(i.de(actual), b)}antes ${b === null ? "—" : i.como(b)}`} />;
+            })}
+          </div>
+        )}
+        {elegida && deLaSemana[0] && (
+          <div className="table-scroll-x" style={{ ...CAJA, marginTop: 12 }}>
+            <table className="datatable">
+              <thead>
+                <tr><th>Campaña</th><th>Plataforma</th>{INDICADORES.map((i) => <th key={i.titulo} className="num">{i.titulo}</th>)}</tr>
+              </thead>
+              <tbody>
+                {deLaSemana[0].campanas.map((c) => (
+                  <tr key={c.nombre}>
+                    <td>{c.nombre}</td>
+                    <td>{PLATAFORMA[c.columna]}</td>
+                    {INDICADORES.map((i) => (
+                      <td key={i.titulo} className="num"><Valor m={c.actual} i={i} /><div style={GRIS}>antes <Valor m={c.anterior} i={i} /></div></td>
                     ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </>
-        ))}
-
-        {vista === "seguidores" && (!redes.data ? (!redes.error && <p>Cargando…</p>) : deRedes.length === 0 ? (
-          <p>No hay redes reconocidas para esta pestaña entre las que están conectadas.</p>
-        ) : (
-          <>
-            <div style={FILA}>
-              <Grande titulo="Seguidores totales" valor={oNada(sumaDe(deRedes, "total"))} detalle="Quien sigue en dos redes cuenta dos veces" />
-              <Grande titulo="Ganados en la semana" valor={oNada(sumaDe(deRedes, "nuevos"))}
-                detalle={`${variacion(sumaDe(ambas, "nuevos"), sumaDe(ambas, "antes"))}semana anterior ${oNada(sumaDe(deRedes, "antes"))}`} />
-            </div>
-            <div className="table-scroll-x" style={CAJA}>
-              <table className="datatable">
-                <thead><tr><th>Cuenta</th><th>Red</th><th className="num">Total</th><th className="num">Ganados en la semana</th><th className="num">Semana anterior</th></tr></thead>
-                <tbody>
-                  {deRedes.map((c) => (
-                    <tr key={`${c.red}-${c.nombre}`}>
-                      <td>{c.nombre}</td><td>{RED[c.red] ?? c.red}</td>
-                      <td className="num">{oNada(c.total)}</td><td className="num">{oNada(c.nuevos)}</td><td className="num">{oNada(c.antes)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </>
-        ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
     </div>
   );
