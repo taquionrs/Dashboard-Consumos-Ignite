@@ -62,6 +62,10 @@ const CORTES_API = "/api/cortes";
 /** Cuentas (gasto por marca, ocasión y objetivo contra el presupuesto del año, creatividades, orgánico y links para clientes): tiene su propia página de permiso (PAGES, "cuentas"). */
 export const CUENTAS_PATH = "/cuentas";
 
+/** «Proyectado del mes» (presupuesto por cliente contra gasto): la ve quien ya ve proyectados, es decir Finanzas o Medios · Campañas. */
+export const PROYECTADO_PATH = "/proyectado";
+const PROYECTADO_API = "/api/proyectado";
+
 /**
  * Únicas rutas sin SSO: las llama un cron de vercel.json, no una persona, y
  * cada una se protege sola con `Authorization: Bearer <CRON_SECRET>` (ver
@@ -96,7 +100,8 @@ const underPath = (pathname: string, base: string) => pathname === base || pathn
  * ⚠️ Una ruta /api/* que no esté en PAGES responde 403 a todos: al crear una
  * ruta nueva hay que sumarla a `apis` de la página que la usa.
  */
-export function requiredAccess(pathname: string): PageKey | "admin" | "vista-general" | "any" | "deny" {
+export function requiredAccess(pathname: string): PageKey | "admin" | "vista-general" | "proyectado" | "any" | "deny" {
+  if (underPath(pathname, PROYECTADO_PATH) || underPath(pathname, PROYECTADO_API)) return "proyectado";
   if (underPath(pathname, CRM_PATH) || underPath(pathname, CRM_API)) return "vista-general";
   for (const p of PAGES) {
     if (pathname === p.path || p.apis.some((api) => underPath(pathname, api))) return p.key;
@@ -119,11 +124,14 @@ export function veVistaGeneral(access: Access): boolean {
   return access.pages.length > 0 || access.admin;
 }
 
+export const veProyectado = (access: Pick<Access, "pages">) => access.pages.includes("finanzas") || access.pages.includes("campanas");
+
 export function canAccess(access: Access, needed: ReturnType<typeof requiredAccess>): boolean {
   if (needed === "any") return true;
   if (needed === "deny") return false;
   if (needed === "admin") return access.admin;
   if (needed === "vista-general") return veVistaGeneral(access);
+  if (needed === "proyectado") return veProyectado(access);
   return access.pages.includes(needed);
 }
 
