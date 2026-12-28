@@ -3,6 +3,8 @@ import { readSession } from "@/lib/auth";
 import { hasWindsorCredentials } from "@/lib/windsor";
 import { parseRange } from "@/lib/rangeParam";
 import { fetchMetaCampaigns } from "@/lib/windsorMeta";
+import { fetchTiktokCampaigns } from "@/lib/windsorTiktok";
+import { cuentaDe } from "@/lib/proyectadoCore";
 import { cachedWithFallback, hasDegradedWarning, staleWarning, CACHE_FRESH_MS, CACHE_MAX_STALE_MS } from "@/lib/cache";
 import { readStoreConfig } from "@/lib/redis";
 import { CUENTAS_NOT_CONFIGURED, CuentasError, getPresupuesto, listAudit, savePresupuesto } from "@/lib/cuentas";
@@ -24,7 +26,7 @@ export const maxDuration = 90; // ver WINDSOR_TIMEOUT_MS en lib/windsorFetch.ts
  *     del presupuesto del año (ejecutado, % y saldo). Solo Meta por ahora; sin datos de ejemplo: si Windsor
  *     falla y no hay un resultado reciente, responde error.
  *   Con `cliente` (comunidad-podcast, enjambre, la-escapada, cortado-en-jarrito) se miran solo las campañas de ese cliente (ver lib/clientesComunidades.ts):
- *     `resumen.total` y `campanasCliente` (una fila por campaña); no se cruza con el presupuesto de Froneri (`ejecucion` null).
+ *     `resumen.total` (solo Meta) y `campanasCliente` (una fila por campaña, de Meta y de TikTok); no se cruza con el presupuesto de Froneri (`ejecucion` null).
  * PUT { inicio, lineas }  → guarda el presupuesto del año (con auditoría de quién lo cambió).
  */
 
@@ -98,11 +100,33 @@ export async function GET(request: Request) {
     if (sp.get("cliente") && !cliente) return NextResponse.json({ ...base, error: "Ese cliente no existe." }, { status: 400, headers: NO_STORE });
     if (cliente) {
       const deCliente = result.value.campaigns.filter((c) => campanaEsDeCliente(c, cliente));
-      const campanasCliente = deCliente
-        .map((c) => ({ campaignId: c.campaignId, nombre: c.campaignName, gasto: c.spend, impresiones: c.impressions, alcance: c.reach ?? 0, clics: c.clicks, resultados: c.conversions }))
-        .sort((a, b) => b.gasto - a.gasto);
+      // TikTok va aparte: si falla, la pantalla igual muestra Meta y avisa. Sus cuentas publicitarias no son las de Meta,
+      // así que la campaña es del cliente solo por el nombre.
+      let deTiktok: CampaignRow[] = [];
+      let tiktokSinDato = false;
+      try {
+        const tk = await cachedWithFallback<{ campaigns: CampaignRow[]; warnings: string[] }>({
+          key: `cuentas:tiktok:${parsed.id}`,
+          freshMs: CACHE_FRESH_MS,
+          maxStaleMs: CACHE_MAX_STALE_MS,
+          load: async () => {
+            const { campaigns, warnings, failed } = await fetchTiktokCampaigns(parsed.input);
+            if (failed) throw new Error(warnings.join(" | ") || "Windsor.ai no respondió");
+            return { campaigns, warnings };
+          },
+          isClean: (r) => r.campaigns.length > 0 && !hasDegradedWarning(r.warnings),
+          describe: (r) => r.warnings.join(" | "),
+        });
+        deTiktok = tk.value.campaigns.filter((c) => (c.spend > 0 || c.impressions > 0) && cuentaDe(c.campaignName, "") === cliente.nombre);
+        if (tk.stale) warnings.push(staleWarning(tk.ageMs, tk.refreshError));
+      } catch (err: any) {
+        tiktokSinDato = true;
+        warnings.push(`No se pudo consultar TikTok: la pauta que se muestra es solo de Meta. Detalle: ${String(err?.message || err).slice(0, 200)}`);
+      }
+      const fila = (plataforma: "Meta" | "TikTok") => (c: CampaignRow) => ({ plataforma, campaignId: c.campaignId, nombre: c.campaignName, gasto: c.spend, impresiones: c.impressions, alcance: c.reach ?? 0, clics: c.clicks, resultados: c.conversions });
+      const campanasCliente = [...deCliente.map(fila("Meta")), ...deTiktok.map(fila("TikTok"))].sort((a, b) => b.gasto - a.gasto);
       return NextResponse.json(
-        { ...base, source: "windsor", fuente: "Meta Ads", cuentas, cuenta: cliente.cuentaMeta, cliente: { id: cliente.id, nombre: cliente.nombre }, resumen: resumir(deCliente), campanasCliente, ejecucion: null, warnings },
+        { ...base, source: "windsor", fuente: "Meta Ads y TikTok Ads", cuentas, cuenta: cliente.cuentaMeta, cliente: { id: cliente.id, nombre: cliente.nombre }, resumen: resumir(deCliente), campanasCliente, tiktokSinDato, ejecucion: null, warnings },
         { headers: NO_STORE },
       );
     }
