@@ -102,9 +102,15 @@ export default function ProyectadoView({ session }: { session: Session }) {
   const delMes = conFijas.filter((c) => !elegida || c.id === elegida);
   const deRedes = (redes.data?.cuentas ?? []).filter((c) => !elegida || c.clienteId === elegida);
   const ambas = deRedes.filter((f) => f.nuevos !== null && f.antes !== null);
-  const totalMes = delMes.reduce((a, c) => ({ proyectado: a.proyectado + c.proyectado, gastado: a.gastado + c.gastado }), { proyectado: 0, gastado: 0 });
+  // Con hoja por cliente, el total del mes es el de sus filas (proyectado y consumido de los mismos clientes); el resto va aparte.
+  const enHoja = new Set((mensual.data?.filasHoja ?? []).map(idDe));
+  const separa = enHoja.size > 0 && !elegida;
+  const delTotal = separa ? delMes.filter((c) => enHoja.has(c.id)) : delMes;
+  const fuera = separa ? delMes.filter((c) => !enHoja.has(c.id)) : [];
+  const gastoFuera = fuera.reduce((a, c) => a + c.gastado, 0);
+  const totalMes = delTotal.reduce((a, c) => ({ proyectado: a.proyectado + c.proyectado, gastado: a.gastado + c.gastado }), { proyectado: 0, gastado: 0 });
   // El porcentaje solo compara cuentas con presupuesto: el gasto de las demás lo inflaría.
-  const conPresupuesto = delMes.filter((c) => c.proyectado > 0);
+  const conPresupuesto = delTotal.filter((c) => c.proyectado > 0);
   const comparable = { proyectado: totalMes.proyectado, gastado: conPresupuesto.reduce((a, c) => a + c.gastado, 0) };
   const sinPresupuesto = totalMes.gastado - comparable.gastado;
   const deLaSemana = (semana.data?.clientes ?? []).filter((c) => !elegida || c.id === elegida);
@@ -117,6 +123,21 @@ export default function ProyectadoView({ session }: { session: Session }) {
 
   const seguidoresDe = (id: string, campo: "total" | "nuevos") =>
     redes.data ? oNada(sumaDe(redes.data.cuentas.filter((f) => f.clienteId === id), campo)) : redes.error ? "—" : "…";
+
+  const sumaPlataforma = (p: "meta" | "google" | "otras") => delTotal.reduce((a, c) => ({ proyectado: a.proyectado + c.porPlataforma[p].proyectado, gastado: a.gastado + c.porPlataforma[p].gastado }), { proyectado: 0, gastado: 0 });
+  const columnas = 4 + (comparable.proyectado > 0 ? 1 : 0) + (hayOtras ? 1 : 0) + 3;
+  const filaCliente = (c: (typeof delMes)[number]) => (
+    <tr key={c.id}>
+      <td><button type="button" onClick={() => setCuenta(c.id)} style={{ background: "none", border: 0, padding: 0, color: "var(--accent)", cursor: "pointer", font: "inherit" }}>{c.nombre}</button></td>
+      <td className="num">{c.proyectado ? plata(c.proyectado) : "—"}</td>
+      <td className="num"><b>{plata(c.gastado)}</b></td>
+      {comparable.proyectado > 0 && <td className="num">{consumo(c)}</td>}
+      {gasto(c.porPlataforma.meta)}{gasto(c.porPlataforma.google)}
+      {hayOtras && gasto(c.porPlataforma.otras)}
+      <td className="num">{seguidoresDe(c.id, "total")}</td>
+      <td className="num">{seguidoresDe(c.id, "nuevos")}</td>
+    </tr>
+  );
 
   return (
     <div className="wrap">
@@ -147,7 +168,7 @@ export default function ProyectadoView({ session }: { session: Session }) {
           <>
             <div style={FILA}>
               <Grande titulo="Proyectado del mes" valor={totalMes.proyectado ? plata(totalMes.proyectado) : "Sin cargar"} />
-              <Grande titulo="Consumido" valor={plata(totalMes.gastado)} detalle={mensual.data.hasta ? `hasta el ${corta(mensual.data.hasta)}` : "el mes no empezó"} />
+              <Grande titulo="Consumido" valor={plata(totalMes.gastado)} detalle={[mensual.data.hasta ? `hasta el ${corta(mensual.data.hasta)}` : "el mes no empezó", gastoFuera ? `aparte, ${plata(gastoFuera)} fuera de la hoja` : ""].filter(Boolean).join(" · ")} />
               {comparable.proyectado > 0 && <Grande titulo="% del proyectado" valor={consumo(comparable)} detalle={comparable.proyectado && sinPresupuesto ? `sin contar ${plata(sinPresupuesto)} sin presupuesto` : undefined} />}
               {elegida && <Grande titulo="Seguidores totales" valor={seguidoresDe(elegida, "total")} />}
               {elegida && <Grande titulo={`Nuevos ${rango(desde)}`} valor={seguidoresDe(elegida, "nuevos")}
@@ -177,18 +198,20 @@ export default function ProyectadoView({ session }: { session: Session }) {
                     </tr>
                   </thead>
                   <tbody>
-                    {delMes.map((c) => (
-                      <tr key={c.id}>
-                        <td><button type="button" onClick={() => setCuenta(c.id)} style={{ background: "none", border: 0, padding: 0, color: "var(--accent)", cursor: "pointer", font: "inherit" }}>{c.nombre}</button></td>
-                        <td className="num">{c.proyectado ? plata(c.proyectado) : "—"}</td>
-                        <td className="num"><b>{plata(c.gastado)}</b></td>
-                        {comparable.proyectado > 0 && <td className="num">{consumo(c)}</td>}
-                        {gasto(c.porPlataforma.meta)}{gasto(c.porPlataforma.google)}
-                        {hayOtras && gasto(c.porPlataforma.otras)}
-                        <td className="num">{seguidoresDe(c.id, "total")}</td>
-                        <td className="num">{seguidoresDe(c.id, "nuevos")}</td>
+                    {delTotal.map(filaCliente)}
+                    {separa && (
+                      <tr style={{ fontWeight: 700, background: "var(--surface-2)" }}>
+                        <td>Total de la hoja</td>
+                        <td className="num">{plata(totalMes.proyectado)}</td>
+                        <td className="num">{plata(totalMes.gastado)}</td>
+                        {comparable.proyectado > 0 && <td className="num">{consumo(comparable)}</td>}
+                        {gasto(sumaPlataforma("meta"))}{gasto(sumaPlataforma("google"))}
+                        {hayOtras && gasto(sumaPlataforma("otras"))}
+                        <td /><td />
                       </tr>
-                    ))}
+                    )}
+                    {fuera.length > 0 && <tr><td colSpan={columnas} style={GRIS}>Fuera de la hoja (no suman al total)</td></tr>}
+                    {fuera.map(filaCliente)}
                   </tbody>
                 </table>
               )}
