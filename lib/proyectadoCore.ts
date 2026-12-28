@@ -8,7 +8,7 @@
 import { CLIENTES_COMUNIDADES, compacto } from "./clientesComunidades";
 import { budgetKey, normAccountId } from "./matchKeys";
 
-export type Columna = "meta" | "google" | "otras";
+export type Columna = "meta" | "google" | "linkedin" | "otras";
 
 export interface FilaHoja { cliente: string; plataforma: string; cuenta: string; campana: string; presupuesto: number }
 export interface GastoCampana { plataforma: string; accountId: string; accountName: string; campaignName: string; spend: number }
@@ -26,6 +26,7 @@ export function columnaDe(plataforma: string): Columna {
   const p = plataforma.toLowerCase();
   if (/meta|facebook|instagram/.test(p)) return "meta";
   if (/google|youtube/.test(p)) return "google";
+  if (p.includes("linkedin")) return "linkedin";
   return "otras";
 }
 
@@ -46,7 +47,7 @@ export function cuentaDe(campana: string, respaldo: string): string {
 }
 
 export const idDe = (nombre: string) => compacto(nombre) || "sinnombre";
-const vacio = (): Record<Columna, Montos> => ({ meta: { proyectado: 0, gastado: 0 }, google: { proyectado: 0, gastado: 0 }, otras: { proyectado: 0, gastado: 0 } });
+const vacio = (): Record<Columna, Montos> => ({ meta: { proyectado: 0, gastado: 0 }, google: { proyectado: 0, gastado: 0 }, linkedin: { proyectado: 0, gastado: 0 }, otras: { proyectado: 0, gastado: 0 } });
 
 export function armarProyectado(filas: FilaHoja[], gastos: GastoCampana[]): { clientes: ClienteProyectado[] } {
   const conCampanas = new Set(filas.filter((f) => f.campana).map((f) => normAccountId(f.cuenta)));
@@ -111,7 +112,7 @@ export function mesesElegibles(hoy: string): string[] {
 export interface ProyectadoRespuesta { mes: string; hasta: string | null; clientes: ClienteProyectado[]; filasHoja?: string[]; warnings?: string[] }
 
 /** Desde este mes el presupuesto sale de la hoja anual por cliente (pestaña PARA_PULSO); los anteriores, de la hoja maestra. */
-export const PRIMER_MES_HOJA_ANUAL = "2027-01";
+export const PRIMER_MES_HOJA_ANUAL = "2026-12";
 
 export interface FilaCliente { cliente: string; plataforma: string; mes: string; presupuesto: number }
 

@@ -42,6 +42,14 @@ export const AREA_LABEL: Record<NovedadArea, string> = {
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: "2026-12-28-proyectado-diciembre",
+    fecha: "2026-12-28",
+    tipo: "mejora",
+    area: "general",
+    titulo: "Proyectado: diciembre ya muestra el presupuesto",
+    detalle: "Diciembre de 2026 toma el presupuesto de la hoja de proyectados, con LinkedIn en su propia columna.",
+  },
+  {
     id: "2026-12-28-proyectado-glosario",
     fecha: "2026-12-28",
     tipo: "mejora",
