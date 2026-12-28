@@ -267,7 +267,8 @@ export function cuentasTiktok(f: FilasTiktok): CuentaOrganica[] {
       plataforma: "tiktok" as const,
       accountId: id,
       nombre: nombreDe([...d, ...(posts.get(id) ?? [])], "username", "account_name", "display_name") || id,
-      seguidores: ultimo(d, "total_followers_count"),
+      // Windsor devuelve 0 como total aunque la cuenta tenga seguidores (y sume nuevos): ese 0 es «sin dato».
+      seguidores: ultimo(d, "total_followers_count") || null,
       seguidoresNuevos: sumar(d, "followers_count"),
       alcance: sumar(d, "unique_video_views"),
       vistas: sumar(d, "video_views"),
