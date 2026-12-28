@@ -21,9 +21,8 @@ const PLATAFORMA = { meta: "Meta", google: "Google", otras: "TikTok" } as const;
 const limpiar = (err: any) => String(err?.message || err).replace(/^HTTP \d+ — /, "");
 const RED: Record<string, string> = { instagram: "Instagram", facebook: "Facebook", tiktok: "TikTok", youtube: "YouTube" };
 // Búsqueda por nombre: abre la hoja solo a quien tiene acceso, sin dejar su enlace en el código.
-const HOJA = "Hoja maestra de proyectados - IGNITE";
-const HOJA_ANUAL = "TAQUION_PROYECTADO_VS_GASTO_2027";
-const buscarEnDrive = (nombre: string) => `https://drive.google.com/drive/search?q=${encodeURIComponent(nombre)}`;
+const HOJA = "TAQUION_PROYECTADO_VS_GASTO_2027";
+const BUSCAR_HOJA = `https://drive.google.com/drive/search?q=${encodeURIComponent(HOJA)}`;
 const oNada = (n: number | null) => (n === null ? "—" : numero(n));
 const sumaDe = (filas: FilaSeguidores[], campo: "total" | "nuevos" | "antes") =>
   filas.some((f) => f[campo] !== null) ? filas.reduce((a, f) => a + (f[campo] ?? 0), 0) : null;
@@ -198,8 +197,8 @@ export default function ProyectadoView({ session }: { session: Session }) {
               )}
             </div>
             <div style={{ ...GRIS, marginTop: 10 }}>
-              Presupuesto: <a href={buscarEnDrive(anual ? HOJA_ANUAL : HOJA)} target="_blank" rel="noreferrer">{anual ? HOJA_ANUAL : HOJA}</a>
-              {anual ? " · cada mes nuevo se suma a «PARA_PULSO»" : " · columnas cliente, plataforma, mes, cuenta, campaña, presupuesto_proyectado"}
+              El presupuesto se carga en <a href={BUSCAR_HOJA} target="_blank" rel="noreferrer">{HOJA}</a>, una pestaña por mes, desde enero de 2027.
+              {anual ? " Cada mes nuevo se suma a «PARA_PULSO»." : ` ${nombreMes(mes)} es anterior a esa hoja.`}
             </div>
           </>
         ))}
