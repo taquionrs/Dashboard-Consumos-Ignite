@@ -175,3 +175,28 @@ export function armarSemana(filas: FilaDia[], seguidores: Seguidores[] | null, d
   lista.forEach((c) => c.campanas.sort((a, b) => b.actual.inversion - a.actual.inversion));
   return lista;
 }
+
+// ---------------------------------------------------------------------------
+// Seguidores totales de cada red (orgánico + pauta)
+// ---------------------------------------------------------------------------
+
+/** Las filas y el orden de la tabla que pidió Cuentas: aparecen siempre, aunque no tengan datos. */
+export const FILAS_FIJAS = ["Todo un País", "La Escapada", "El Enjambre", "Todos Valemos lo Mismo", "Cortado en Jarrito"];
+
+export interface CuentaRed { plataforma: string; accountId: string; nombre: string; seguidores: number | null; seguidoresNuevos: number | null }
+export interface FilaSeguidores { clienteId: string; red: string; nombre: string; total: number | null; nuevos: number | null; antes: number | null }
+export interface SeguidoresRespuesta { desde: string; cuentas: FilaSeguidores[]; warnings?: string[] }
+
+export function armarSeguidores(actual: CuentaRed[], anterior: CuentaRed[]): FilaSeguidores[] {
+  const previas = new Map(anterior.map((c) => [`${c.plataforma}:${c.accountId}`, c]));
+  return actual
+    .map((c) => ({
+      clienteId: idDe(cuentaDe(c.nombre, c.nombre)),
+      red: c.plataforma,
+      nombre: c.nombre,
+      total: c.seguidores,
+      nuevos: c.seguidoresNuevos,
+      antes: previas.get(`${c.plataforma}:${c.accountId}`)?.seguidoresNuevos ?? null,
+    }))
+    .sort((a, b) => a.nombre.localeCompare(b.nombre, "es") || a.red.localeCompare(b.red));
+}

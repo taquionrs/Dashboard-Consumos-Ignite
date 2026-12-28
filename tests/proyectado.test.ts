@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { armarProyectado, armarSemana, cuentaDe, mesesElegibles, semanasCerradas } from "../lib/proyectadoCore";
+import { armarProyectado, armarSemana, armarSeguidores, cuentaDe, mesesElegibles, semanasCerradas } from "../lib/proyectadoCore";
 import { canAccess, requiredAccess } from "../lib/access";
 
 const fila = (cliente: string, plataforma: string, cuenta: string, campana: string, presupuesto: number) => ({ cliente, plataforma, cuenta, campana, presupuesto });
@@ -54,4 +54,13 @@ test("meses elegibles y permisos", () => {
     assert.equal(canAccess({ pages: ["campanas"], admin: false }, pide), true);
     assert.equal(canAccess({ pages: ["web"], admin: false }, pide), false);
   }
+});
+
+test("seguidores: total, ganados en la semana y en la anterior, por cuenta reconocida", () => {
+  const c = (accountId: string, nombre: string, seguidores: number | null, seguidoresNuevos: number | null) => ({ plataforma: "instagram", accountId, nombre, seguidores, seguidoresNuevos });
+  const r = armarSeguidores([c("1", "cortadoenjarrito", 5000, 120), c("2", "otra.marca", null, null)], [c("1", "cortadoenjarrito", 4900, 80)]);
+  assert.deepEqual(r[0], { clienteId: "cortadoenjarrito", red: "instagram", nombre: "cortadoenjarrito", total: 5000, nuevos: 120, antes: 80 });
+  assert.equal(r[1].total, null);
+  assert.equal(r[1].antes, null);
+  assert.equal(requiredAccess("/api/proyectado/seguidores") !== null, true);
 });

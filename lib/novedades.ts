@@ -47,7 +47,7 @@ export const NOVEDADES: Novedad[] = [
     tipo: "mejora",
     area: "general",
     titulo: "Proyectado: una pestaña por cuenta y semana contra semana",
-    detalle: "Cada cuenta tiene su pestaña, con proyectado contra gastado en grande y la última semana cerrada contra la anterior: inversión, impresiones, clics y seguidores. Las comunidades se reconocen por el nombre de la campaña.",
+    detalle: "Cada cuenta tiene su pestaña, con proyectado contra gastado en grande y la última semana cerrada contra la anterior: inversión, impresiones, clics y seguidores, y el total de seguidores de cada red. La pantalla dice dónde cargar el presupuesto. Las comunidades se reconocen por el nombre de la campaña.",
   },
   {
     id: "2026-12-28-proyectado-del-mes",

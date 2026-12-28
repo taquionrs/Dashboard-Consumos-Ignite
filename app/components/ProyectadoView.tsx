@@ -5,8 +5,8 @@ import { PageHeader } from "./PageChrome";
 import { fetchJson } from "@/lib/clientFetch";
 import type { Session } from "@/lib/access";
 import {
-  mesesElegibles, metricasVacias, semanasCerradas, sumarDias, sumarMetricas,
-  type Metricas, type Montos, type ProyectadoRespuesta, type SemanaRespuesta,
+  FILAS_FIJAS, idDe, mesesElegibles, metricasVacias, semanasCerradas, sumarDias, sumarMetricas,
+  type FilaSeguidores, type Metricas, type Montos, type ProyectadoRespuesta, type SeguidoresRespuesta, type SemanaRespuesta,
 } from "@/lib/proyectadoCore";
 
 /** Por cuenta: presupuesto del mes contra lo gastado, y la semana cerrada contra la anterior. Datos: /api/proyectado y /api/proyectado/semana. */
@@ -19,6 +19,13 @@ const numero = (n: number) => Math.round(n).toLocaleString("es-AR");
 const consumo = (m: Montos) => (m.proyectado > 0 ? `${Math.round((m.gastado / m.proyectado) * 100)}%` : "—");
 const PLATAFORMA = { meta: "Meta", google: "Google", otras: "Otras" } as const;
 const limpiar = (err: any) => String(err?.message || err).replace(/^HTTP \d+ — /, "");
+const RED: Record<string, string> = { instagram: "Instagram", facebook: "Facebook", tiktok: "TikTok", youtube: "YouTube" };
+// Búsqueda por nombre: abre la hoja solo a quien tiene acceso, sin dejar su enlace en el código.
+const HOJA = "Hoja maestra de proyectados - IGNITE";
+const BUSCAR_HOJA = `https://drive.google.com/drive/search?q=${encodeURIComponent("Hoja maestra de proyectados")}`;
+const oNada = (n: number | null) => (n === null ? "—" : numero(n));
+const sumaDe = (filas: FilaSeguidores[], campo: "total" | "nuevos" | "antes") =>
+  filas.some((f) => f[campo] !== null) ? filas.reduce((a, f) => a + (f[campo] ?? 0), 0) : null;
 const GRIS = { color: "var(--text-muted)", fontSize: 11.5, fontWeight: 400 } as const;
 
 function useDatos<T>(url: string) {
@@ -52,7 +59,7 @@ const INDICADORES: { titulo: string; de: (m: Metricas) => number | null; como: (
   { titulo: "Impresiones", de: (m) => m.impresiones, como: numero },
   { titulo: "Clics", de: (m) => m.clics, como: numero },
   { titulo: "Costo por clic", de: (m) => (m.clics ? m.inversion / m.clics : null), como: plata },
-  { titulo: "Seguidores nuevos (Meta)", de: (m) => m.seguidores, como: numero },
+  { titulo: "Seguidores por pauta (Meta)", de: (m) => m.seguidores, como: numero },
   { titulo: "Costo por seguidor (Meta)", de: (m) => (m.seguidores ? m.inversionMeta / m.seguidores : null), como: plata },
 ];
 
@@ -65,8 +72,8 @@ function Celda({ m }: { m: Montos }) {
   if (!m.proyectado && !m.gastado) return <td className="num">—</td>;
   return (
     <td className="num">
-      {m.proyectado ? plata(m.proyectado) : "Sin cargar"}
-      <div style={GRIS}>gastado {plata(m.gastado)}</div>
+      {plata(m.gastado)}
+      <div style={GRIS}>{m.proyectado ? `de ${plata(m.proyectado)}` : "sin proyectado"}</div>
     </td>
   );
 }
@@ -80,13 +87,22 @@ export default function ProyectadoView({ session }: { session: Session }) {
   const mensual = useDatos<ProyectadoRespuesta>(`/api/proyectado?mes=${mes}`);
   const semana = useDatos<SemanaRespuesta>(`/api/proyectado/semana?desde=${desde}`);
 
-  // Las pestañas juntan las cuentas del mes y las de la semana.
-  const cuentas = new Map<string, string>();
+  const redes = useDatos<SeguidoresRespuesta>(`/api/proyectado/seguidores?desde=${desde}`);
+
+  // Las pestañas: primero las de la tabla de Cuentas y después el resto de las cuentas con pauta.
+  const cuentas = new Map<string, string>(FILAS_FIJAS.map((n) => [idDe(n), n]));
   mensual.data?.clientes.forEach((c) => cuentas.set(c.id, c.nombre));
   semana.data?.clientes.forEach((c) => cuentas.has(c.id) || cuentas.set(c.id, c.nombre));
   const elegida = cuentas.has(cuenta) ? cuenta : "";
 
-  const delMes = (mensual.data?.clientes ?? []).filter((c) => !elegida || c.id === elegida);
+  const sinDatos = (id: string, nombre: string) => ({ id, nombre, proyectado: 0, gastado: 0, campanas: [], porPlataforma: { meta: { proyectado: 0, gastado: 0 }, google: { proyectado: 0, gastado: 0 }, otras: { proyectado: 0, gastado: 0 } } });
+  const conFijas = [
+    ...FILAS_FIJAS.map((n) => mensual.data?.clientes.find((c) => c.id === idDe(n)) ?? sinDatos(idDe(n), n)),
+    ...(mensual.data?.clientes ?? []).filter((c) => !FILAS_FIJAS.some((n) => idDe(n) === c.id)),
+  ];
+  const delMes = conFijas.filter((c) => !elegida || c.id === elegida);
+  const deRedes = (redes.data?.cuentas ?? []).filter((c) => !elegida || c.clienteId === elegida);
+  const ambas = deRedes.filter((f) => f.nuevos !== null && f.antes !== null);
   const totalMes = delMes.reduce((a, c) => ({ proyectado: a.proyectado + c.proyectado, gastado: a.gastado + c.gastado }), { proyectado: 0, gastado: 0 });
   // El porcentaje solo compara cuentas con presupuesto: el gasto de las demás lo inflaría.
   const conPresupuesto = delMes.filter((c) => c.proyectado > 0);
@@ -97,7 +113,7 @@ export default function ProyectadoView({ session }: { session: Session }) {
   const actual = deLaSemana.reduce((a, c) => sumarMetricas(a, c.actual), metricasVacias(sin));
   const anterior = deLaSemana.reduce((a, c) => sumarMetricas(a, c.anterior), metricasVacias(sin));
   const hayOtras = delMes.some((c) => c.porPlataforma.otras.proyectado || c.porPlataforma.otras.gastado);
-  const avisos = [...new Set([...(mensual.data?.warnings ?? []), ...(semana.data?.warnings ?? [])])];
+  const avisos = [...new Set([...(mensual.data?.warnings ?? []), ...(semana.data?.warnings ?? []), ...(redes.data?.warnings ?? [])])];
   const rango = (d: string) => `${corta(d)} al ${corta(sumarDias(d, 6))}`;
 
   return (
@@ -124,6 +140,13 @@ export default function ProyectadoView({ session }: { session: Session }) {
             </select>
           </label>
         </div>
+        <div className="mock-note">
+          <span>
+            El presupuesto proyectado se carga en la <b>«{HOJA}»</b> (Google Sheets): una fila por campaña con las columnas
+            <b> cliente, plataforma, mes, cuenta, campaña, presupuesto_proyectado</b>. Lo que cargues aparece acá en unos minutos.{" "}
+            <a href={BUSCAR_HOJA} target="_blank" rel="noreferrer">Buscar la hoja en Drive</a>
+          </span>
+        </div>
         {!mensual.data ? (!mensual.error && <p>Cargando…</p>) : (
           <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
             <Grande titulo="Proyectado del mes" valor={totalMes.proyectado ? plata(totalMes.proyectado) : "Sin cargar"} detalle={totalMes.proyectado ? undefined : `La hoja maestra no tiene ${nombreMes(mes)}`} />
@@ -132,6 +155,42 @@ export default function ProyectadoView({ session }: { session: Session }) {
           </div>
         )}
       </div>
+
+      {mensual.data && delMes.length > 0 && (
+        <div className="card">
+          <h2>{elegida ? "Campañas del mes" : "Consumo por cliente"}</h2>
+          <div className="table-scroll-x">
+            {elegida ? (
+              <table className="datatable">
+                <thead><tr><th>Campaña</th><th>Plataforma</th><th className="num">Proyectado</th><th className="num">Gastado</th><th className="num">Consumido</th></tr></thead>
+                <tbody>
+                  {delMes[0].campanas.map((c, i) => (
+                    <tr key={`${c.nombre}-${i}`}>
+                      <td>{c.nombre}</td><td>{PLATAFORMA[c.columna]}</td>
+                      <td className="num">{c.proyectado ? plata(c.proyectado) : "Sin cargar"}</td>
+                      <td className="num">{plata(c.gastado)}</td><td className="num">{consumo(c)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            ) : (
+              <table className="datatable">
+                <thead><tr><th>Cliente</th><th className="num">Total consumido</th><th className="num">Meta</th><th className="num">Google</th>{hayOtras && <th className="num">Otras</th>}<th className="num">% del proyectado</th></tr></thead>
+                <tbody>
+                  {delMes.map((c) => (
+                    <tr key={c.id}>
+                      <td><button type="button" onClick={() => setCuenta(c.id)} style={{ background: "none", border: 0, padding: 0, color: "var(--accent)", cursor: "pointer", font: "inherit" }}>{c.nombre}</button></td>
+                      <Celda m={c} /><Celda m={c.porPlataforma.meta} /><Celda m={c.porPlataforma.google} />
+                      {hayOtras && <Celda m={c.porPlataforma.otras} />}
+                      <td className="num">{consumo(c)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
+        </div>
+      )}
 
       <div className="card">
         <div className="card-head">
@@ -173,41 +232,35 @@ export default function ProyectadoView({ session }: { session: Session }) {
         )}
       </div>
 
-      {mensual.data && delMes.length > 0 && (
-        <div className="card">
-          <h2>{elegida ? `Campañas del mes` : "Por cuenta"}</h2>
-          <div className="table-scroll-x">
-            {elegida ? (
+      <div className="card">
+        <h2>Seguidores totales de las redes</h2>
+        <div className="card-sub" style={{ marginBottom: 10 }}>Todo el crecimiento, con y sin pauta. Semana del {rango(desde)}. Una persona que sigue en dos redes cuenta dos veces.</div>
+        {redes.error && <div className="mock-note"><span>{redes.error}</span></div>}
+        {!redes.data ? (!redes.error && <p>Cargando…</p>) : deRedes.length === 0 ? (
+          <p>No hay redes reconocidas para esta pestaña entre las que están conectadas.</p>
+        ) : (
+          <>
+            <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+              <Grande titulo="Seguidores totales" valor={oNada(sumaDe(deRedes, "total"))} />
+              <Grande titulo="Ganados en la semana" valor={oNada(sumaDe(deRedes, "nuevos"))}
+                detalle={`${variacion(sumaDe(ambas, "nuevos"), sumaDe(ambas, "antes"))}semana anterior ${oNada(sumaDe(deRedes, "antes"))}`} />
+            </div>
+            <div className="table-scroll-x" style={{ marginTop: 16 }}>
               <table className="datatable">
-                <thead><tr><th>Campaña</th><th>Plataforma</th><th className="num">Proyectado</th><th className="num">Gastado</th><th className="num">Consumido</th></tr></thead>
+                <thead><tr><th>Cuenta</th><th>Red</th><th className="num">Total</th><th className="num">Ganados en la semana</th><th className="num">Semana anterior</th></tr></thead>
                 <tbody>
-                  {delMes[0].campanas.map((c, i) => (
-                    <tr key={`${c.nombre}-${i}`}>
-                      <td>{c.nombre}</td><td>{PLATAFORMA[c.columna]}</td>
-                      <td className="num">{c.proyectado ? plata(c.proyectado) : "Sin cargar"}</td>
-                      <td className="num">{plata(c.gastado)}</td><td className="num">{consumo(c)}</td>
+                  {deRedes.map((c) => (
+                    <tr key={`${c.red}-${c.nombre}`}>
+                      <td>{c.nombre}</td><td>{RED[c.red] ?? c.red}</td>
+                      <td className="num">{oNada(c.total)}</td><td className="num">{oNada(c.nuevos)}</td><td className="num">{oNada(c.antes)}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
-            ) : (
-              <table className="datatable">
-                <thead><tr><th>Cuenta</th><th className="num">Total</th><th className="num">Meta</th><th className="num">Google</th>{hayOtras && <th className="num">Otras</th>}<th className="num">Consumido</th></tr></thead>
-                <tbody>
-                  {delMes.map((c) => (
-                    <tr key={c.id}>
-                      <td><button type="button" onClick={() => setCuenta(c.id)} style={{ background: "none", border: 0, padding: 0, color: "var(--accent)", cursor: "pointer", font: "inherit" }}>{c.nombre}</button></td>
-                      <Celda m={c} /><Celda m={c.porPlataforma.meta} /><Celda m={c.porPlataforma.google} />
-                      {hayOtras && <Celda m={c.porPlataforma.otras} />}
-                      <td className="num">{consumo(c)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-          </div>
-        </div>
-      )}
+            </div>
+          </>
+        )}
+      </div>
     </div>
   );
 }
