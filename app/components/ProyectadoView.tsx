@@ -134,7 +134,7 @@ export default function ProyectadoView({ session }: { session: Session }) {
 
       <div className="card">
         <div className="card-head" style={{ alignItems: "center" }}>
-          <h2>Proyectado contra gastado</h2>
+          <h2>Proyectado contra consumido</h2>
           <label>Mes{" "}
             <select value={mes} onChange={(e) => setMes(e.target.value)}>
               {mesesElegibles(hoy).map((m) => <option key={m} value={m}>{nombreMes(m)}</option>)}
@@ -147,8 +147,8 @@ export default function ProyectadoView({ session }: { session: Session }) {
           <>
             <div style={FILA}>
               <Grande titulo="Proyectado del mes" valor={totalMes.proyectado ? plata(totalMes.proyectado) : "Sin cargar"} />
-              <Grande titulo="Gastado" valor={plata(totalMes.gastado)} detalle={mensual.data.hasta ? `hasta el ${corta(mensual.data.hasta)}` : "el mes no empezó"} />
-              <Grande titulo="Consumido" valor={consumo(comparable)} detalle={comparable.proyectado && sinPresupuesto ? `sin contar ${plata(sinPresupuesto)} sin presupuesto` : undefined} />
+              <Grande titulo="Consumido" valor={plata(totalMes.gastado)} detalle={mensual.data.hasta ? `hasta el ${corta(mensual.data.hasta)}` : "el mes no empezó"} />
+              {comparable.proyectado > 0 && <Grande titulo="% del proyectado" valor={consumo(comparable)} detalle={comparable.proyectado && sinPresupuesto ? `sin contar ${plata(sinPresupuesto)} sin presupuesto` : undefined} />}
               {elegida && <Grande titulo="Seguidores totales" valor={seguidoresDe(elegida, "total")} />}
               {elegida && <Grande titulo={`Nuevos ${rango(desde)}`} valor={seguidoresDe(elegida, "nuevos")}
                 detalle={redes.data ? `${variacion(sumaDe(ambas, "nuevos"), sumaDe(ambas, "antes"))}semana anterior ${oNada(sumaDe(deRedes, "antes"))}` : undefined} />}
@@ -156,13 +156,13 @@ export default function ProyectadoView({ session }: { session: Session }) {
             <div className="table-scroll-x" style={CAJA}>
               {elegida ? (
                 <table className="datatable">
-                  <thead><tr><th>Campaña</th><th>Plataforma</th><th className="num">Proyectado</th><th className="num">Gastado</th><th className="num">Consumido</th></tr></thead>
+                  <thead><tr><th>Campaña</th><th>Plataforma</th><th className="num">Proyectado</th><th className="num">Consumido</th>{comparable.proyectado > 0 && <th className="num">% del proyectado</th>}</tr></thead>
                   <tbody>
                     {(delMes[0]?.campanas ?? []).map((c, i) => (
                       <tr key={`${c.nombre}-${i}`}>
                         <td>{c.nombre}</td><td>{PLATAFORMA[c.columna]}</td>
                         <td className="num">{c.proyectado ? plata(c.proyectado) : "—"}</td>
-                        <td className="num">{plata(c.gastado)}</td><td className="num">{consumo(c)}</td>
+                        <td className="num">{plata(c.gastado)}</td>{comparable.proyectado > 0 && <td className="num">{consumo(c)}</td>}
                       </tr>
                     ))}
                   </tbody>
@@ -171,7 +171,7 @@ export default function ProyectadoView({ session }: { session: Session }) {
                 <table className="datatable">
                   <thead>
                     <tr>
-                      <th>Cliente</th><th className="num">Proyectado</th><th className="num">Gastado</th><th className="num">Consumido</th><th className="num">Meta</th><th className="num">Google</th>{hayOtras && <th className="num">TikTok</th>}
+                      <th>Cliente</th><th className="num">Proyectado</th><th className="num">Consumido</th>{comparable.proyectado > 0 && <th className="num">% del proyectado</th>}<th className="num">Meta</th><th className="num">Google</th>{hayOtras && <th className="num">TikTok</th>}
                       <th className="num" title="Total de sus redes: quien sigue en dos cuenta dos veces">Seguidores</th>
                       <th className="num" title="Seguidores ganados en la semana elegida abajo, con y sin pauta">Nuevos {rango(desde)}</th>
                     </tr>
@@ -182,7 +182,7 @@ export default function ProyectadoView({ session }: { session: Session }) {
                         <td><button type="button" onClick={() => setCuenta(c.id)} style={{ background: "none", border: 0, padding: 0, color: "var(--accent)", cursor: "pointer", font: "inherit" }}>{c.nombre}</button></td>
                         <td className="num">{c.proyectado ? plata(c.proyectado) : "—"}</td>
                         <td className="num"><b>{plata(c.gastado)}</b></td>
-                        <td className="num">{consumo(c)}</td>
+                        {comparable.proyectado > 0 && <td className="num">{consumo(c)}</td>}
                         {gasto(c.porPlataforma.meta)}{gasto(c.porPlataforma.google)}
                         {hayOtras && gasto(c.porPlataforma.otras)}
                         <td className="num">{seguidoresDe(c.id, "total")}</td>

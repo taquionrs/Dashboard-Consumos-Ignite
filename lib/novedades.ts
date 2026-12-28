@@ -42,6 +42,14 @@ export const AREA_LABEL: Record<NovedadArea, string> = {
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: "2026-12-28-proyectado-consumido",
+    fecha: "2026-12-28",
+    tipo: "mejora",
+    area: "general",
+    titulo: "Proyectado: «Consumido» es la plata gastada",
+    detalle: "La columna «Gastado» pasa a llamarse «Consumido», como en la hoja. El porcentaje figura como «% del proyectado» y solo aparece si el mes tiene proyectado.",
+  },
+  {
     id: "2026-12-28-proyectado-seguidores",
     fecha: "2026-12-28",
     tipo: "mejora",
