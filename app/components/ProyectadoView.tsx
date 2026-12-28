@@ -21,9 +21,8 @@ const PLATAFORMA = { meta: "Meta", google: "Google", otras: "TikTok" } as const;
 const limpiar = (err: any) => String(err?.message || err).replace(/^HTTP \d+ — /, "");
 const RED: Record<string, string> = { instagram: "Instagram", facebook: "Facebook", tiktok: "TikTok", youtube: "YouTube" };
 // Búsqueda por nombre: abre la hoja solo a quien tiene acceso, sin dejar su enlace en el código.
-const HOJA = "Hoja maestra de proyectados - IGNITE";
-const HOJA_ANUAL = "TAQUION_PROYECTADO_VS_GASTO_2027";
-const buscarEnDrive = (nombre: string) => `https://drive.google.com/drive/search?q=${encodeURIComponent(nombre)}`;
+const HOJA = "TAQUION_PROYECTADO_VS_GASTO_2027";
+const BUSCAR_HOJA = `https://drive.google.com/drive/search?q=${encodeURIComponent(HOJA)}`;
 const oNada = (n: number | null) => (n === null ? "—" : numero(n));
 const sumaDe = (filas: FilaSeguidores[], campo: "total" | "nuevos" | "antes") =>
   filas.some((f) => f[campo] !== null) ? filas.reduce((a, f) => a + (f[campo] ?? 0), 0) : null;
@@ -44,9 +43,9 @@ function useDatos<T>(url: string) {
 
 function Grande({ titulo, valor, detalle }: { titulo: string; valor: string; detalle?: string }) {
   return (
-    <div style={{ flex: "1 1 190px", border: "1px solid var(--border)", borderRadius: 8, padding: "14px 16px" }}>
+    <div style={{ flex: "1 1 150px", border: "1px solid var(--border)", borderRadius: 8, padding: "8px 12px" }}>
       <div style={{ ...GRIS, textTransform: "uppercase", letterSpacing: ".05em" }}>{titulo}</div>
-      <div style={{ fontSize: 28, fontWeight: 800, lineHeight: 1.2, fontVariantNumeric: "tabular-nums" }}>{valor}</div>
+      <div style={{ fontSize: 21, fontWeight: 800, lineHeight: 1.25, fontVariantNumeric: "tabular-nums" }}>{valor}</div>
       {detalle && <div style={GRIS}>{detalle}</div>}
     </div>
   );
@@ -69,15 +68,12 @@ const Valor = ({ m, i }: { m: Metricas; i: (typeof INDICADORES)[number] }) => {
   return <>{v === null ? "—" : i.como(v)}</>;
 };
 
-function Celda({ m }: { m: Montos }) {
-  if (!m.proyectado && !m.gastado) return <td className="num">—</td>;
-  return (
-    <td className="num">
-      {plata(m.gastado)}
-      <div style={GRIS}>{m.proyectado ? `de ${plata(m.proyectado)}` : "sin proyectado"}</div>
-    </td>
-  );
-}
+const gasto = (m: Montos) => <td className="num" title={m.proyectado ? `Proyectado: ${plata(m.proyectado)}` : undefined}>{m.gastado || m.proyectado ? plata(m.gastado) : "—"}</td>;
+
+/** Lo que se mira de a una cosa por vez, para que la pantalla entre sin bajar. */
+const VISTAS = [["presupuesto", "Presupuesto"], ["semana", "Semana"], ["seguidores", "Seguidores"]] as const;
+const CAJA = { maxHeight: "46vh", overflow: "auto" } as const;
+const FILA = { display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 12 } as const;
 
 export default function ProyectadoView({ session }: { session: Session }) {
   const hoy = hoyIso();
@@ -85,6 +81,7 @@ export default function ProyectadoView({ session }: { session: Session }) {
   const [mes, setMes] = useState(hoy.slice(0, 7));
   const [desde, setDesde] = useState(semanas[0]);
   const [cuenta, setCuenta] = useState("");
+  const [vista, setVista] = useState<(typeof VISTAS)[number][0]>("presupuesto");
   const mensual = useDatos<ProyectadoRespuesta>(`/api/proyectado?mes=${mes}`);
   const semana = useDatos<SemanaRespuesta>(`/api/proyectado/semana?desde=${desde}`);
 
@@ -120,145 +117,133 @@ export default function ProyectadoView({ session }: { session: Session }) {
   const avisos = [...new Set([...(mensual.data?.warnings ?? []), ...(semana.data?.warnings ?? []), ...(redes.data?.warnings ?? [])])];
   const rango = (d: string) => `${corta(d)} al ${corta(sumarDias(d, 6))}`;
 
+  const selectorSemana = (
+    <label>Semana{" "}
+      <select value={desde} onChange={(e) => setDesde(e.target.value)}>
+        {semanas.map((s) => <option key={s} value={s}>{rango(s)}</option>)}
+      </select>
+    </label>
+  );
+  const error = vista === "presupuesto" ? mensual.error : vista === "semana" ? semana.error : redes.error;
+
   return (
     <div className="wrap">
-      <MediosHeader sub="Por cuenta: presupuesto contra gasto, y la semana cerrada contra la anterior" session={session} />
+      <MediosHeader sub="Presupuesto, semana y seguidores por cliente" session={session} />
       <MediosSubnav current="/proyectado" session={session} />
 
       {cuentas.size > 0 && (
-        <div className="tabs" role="tablist" style={{ marginBottom: 14 }}>
+        <div className="tabs" role="tablist" style={{ marginBottom: 12 }}>
           {[["", "Todas"] as const, ...cuentas].map(([id, nombre]) => (
             <button key={id || "todas"} type="button" role="tab" className="tab" aria-selected={elegida === id} onClick={() => setCuenta(id)}>{nombre}</button>
           ))}
         </div>
       )}
-      {mensual.error && <div className="mock-note"><span>{mensual.error}</span></div>}
-      {semana.error && <div className="mock-note"><span>{semana.error}</span></div>}
       {avisos.map((w) => <div className="mock-note" key={w}><span>{w}</span></div>)}
 
       <div className="card">
-        <div className="card-head">
-          <h2>Proyectado contra gastado</h2>
-          <label>Mes{" "}
-            <select value={mes} onChange={(e) => setMes(e.target.value)}>
-              {mesesElegibles(hoy).map((m) => <option key={m} value={m}>{nombreMes(m)}</option>)}
-            </select>
-          </label>
-        </div>
-        <div className="mock-note">
-          {anual ? (
-            <span>
-              El presupuesto de {nombreMes(mes)} se carga en <b>«{HOJA_ANUAL}»</b> (Google Sheets), una pestaña por mes. Pulso lo lee solo;
-              la primera vez de cada mes nuevo hay que sumar su pestaña a «PARA_PULSO».{" "}
-              <a href={buscarEnDrive(HOJA_ANUAL)} target="_blank" rel="noreferrer">Buscar la hoja en Drive</a>
-            </span>
-          ) : (
-          <span>
-            El presupuesto proyectado se carga en la <b>«{HOJA}»</b> (Google Sheets): una fila por campaña con las columnas
-            <b> cliente, plataforma, mes, cuenta, campaña, presupuesto_proyectado</b>. Lo que cargues aparece acá en unos minutos.{" "}
-            <a href={buscarEnDrive(HOJA)} target="_blank" rel="noreferrer">Buscar la hoja en Drive</a>
-          </span>
-          )}
-        </div>
-        {!mensual.data ? (!mensual.error && <p>Cargando…</p>) : (
-          <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-            <Grande titulo="Proyectado del mes" valor={totalMes.proyectado ? plata(totalMes.proyectado) : "Sin cargar"} detalle={totalMes.proyectado ? undefined : `La hoja no tiene ${nombreMes(mes)}`} />
-            <Grande titulo="Gastado" valor={plata(totalMes.gastado)} detalle={mensual.data.hasta ? `hasta el ${corta(mensual.data.hasta)}` : "el mes no empezó"} />
-            <Grande titulo="Consumido" valor={consumo(comparable)} detalle={comparable.proyectado && sinPresupuesto ? `sin contar ${plata(sinPresupuesto)} de cuentas sin presupuesto` : undefined} />
+        <div className="card-head" style={{ alignItems: "center" }}>
+          <div className="chip-row">
+            {VISTAS.map(([id, nombre]) => (
+              <button key={id} type="button" className="chip" aria-pressed={vista === id} onClick={() => setVista(id)}>{nombre}</button>
+            ))}
           </div>
-        )}
-      </div>
+          {vista === "presupuesto" ? (
+            <label>Mes{" "}
+              <select value={mes} onChange={(e) => setMes(e.target.value)}>
+                {mesesElegibles(hoy).map((m) => <option key={m} value={m}>{nombreMes(m)}</option>)}
+              </select>
+            </label>
+          ) : selectorSemana}
+        </div>
+        {error && <div className="mock-note"><span>{error}</span></div>}
 
-      {mensual.data && delMes.length > 0 && (
-        <div className="card">
-          <h2>{elegida ? "Campañas del mes" : "Consumo por cliente"}</h2>
-          <div className="table-scroll-x">
-            {elegida ? (
-              <table className="datatable">
-                <thead><tr><th>Campaña</th><th>Plataforma</th><th className="num">Proyectado</th><th className="num">Gastado</th><th className="num">Consumido</th></tr></thead>
-                <tbody>
-                  {delMes[0].campanas.map((c, i) => (
-                    <tr key={`${c.nombre}-${i}`}>
-                      <td>{c.nombre}</td><td>{PLATAFORMA[c.columna]}</td>
-                      <td className="num">{c.proyectado ? plata(c.proyectado) : "Sin cargar"}</td>
-                      <td className="num">{plata(c.gastado)}</td><td className="num">{consumo(c)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            ) : (
-              <table className="datatable">
-                <thead><tr><th>Cliente</th><th className="num">Total consumido</th><th className="num">Meta</th><th className="num">Google</th>{hayOtras && <th className="num">TikTok</th>}<th className="num">% del proyectado</th></tr></thead>
-                <tbody>
-                  {delMes.map((c) => (
-                    <tr key={c.id}>
-                      <td><button type="button" onClick={() => setCuenta(c.id)} style={{ background: "none", border: 0, padding: 0, color: "var(--accent)", cursor: "pointer", font: "inherit" }}>{c.nombre}</button></td>
-                      <Celda m={c} /><Celda m={c.porPlataforma.meta} /><Celda m={c.porPlataforma.google} />
-                      {hayOtras && <Celda m={c.porPlataforma.otras} />}
-                      <td className="num">{consumo(c)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-          </div>
-        </div>
-      )}
-
-      <div className="card">
-        <div className="card-head">
-          <h2>Semana contra semana</h2>
-          <label>Semana{" "}
-            <select value={desde} onChange={(e) => setDesde(e.target.value)}>
-              {semanas.map((s) => <option key={s} value={s}>{rango(s)}</option>)}
-            </select>
-          </label>
-        </div>
-        <div className="card-sub" style={{ marginBottom: 10 }}>{rango(desde)} contra {rango(sumarDias(desde, -7))}</div>
-        {!semana.data ? (!semana.error && <p>Cargando…</p>) : (
-          <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-            {INDICADORES.map((i) => {
-              const b = i.de(anterior);
-              return <Grande key={i.titulo} titulo={i.titulo} valor={i.de(actual) === null ? "—" : i.como(i.de(actual)!)} detalle={`${variacion(i.de(actual), b)}antes ${b === null ? "—" : i.como(b)}`} />;
-            })}
-          </div>
-        )}
-        {elegida && deLaSemana[0] && (
-          <div className="table-scroll-x" style={{ marginTop: 16 }}>
-            <table className="datatable">
-              <thead>
-                <tr><th>Campaña</th><th>Plataforma</th>{INDICADORES.map((i) => <th key={i.titulo} className="num">{i.titulo}</th>)}</tr>
-              </thead>
-              <tbody>
-                {deLaSemana[0].campanas.map((c) => (
-                  <tr key={c.nombre}>
-                    <td>{c.nombre}</td>
-                    <td>{PLATAFORMA[c.columna]}</td>
-                    {INDICADORES.map((i) => (
-                      <td key={i.titulo} className="num"><Valor m={c.actual} i={i} /><div style={GRIS}>antes <Valor m={c.anterior} i={i} /></div></td>
+        {vista === "presupuesto" && (!mensual.data ? (!mensual.error && <p>Cargando…</p>) : (
+          <>
+            <div style={FILA}>
+              <Grande titulo="Proyectado del mes" valor={totalMes.proyectado ? plata(totalMes.proyectado) : "Sin cargar"} />
+              <Grande titulo="Gastado" valor={plata(totalMes.gastado)} detalle={mensual.data.hasta ? `hasta el ${corta(mensual.data.hasta)}` : "el mes no empezó"} />
+              <Grande titulo="Consumido" valor={consumo(comparable)} detalle={comparable.proyectado && sinPresupuesto ? `sin contar ${plata(sinPresupuesto)} sin presupuesto` : undefined} />
+            </div>
+            <div className="table-scroll-x" style={CAJA}>
+              {elegida ? (
+                <table className="datatable">
+                  <thead><tr><th>Campaña</th><th>Plataforma</th><th className="num">Proyectado</th><th className="num">Gastado</th><th className="num">Consumido</th></tr></thead>
+                  <tbody>
+                    {(delMes[0]?.campanas ?? []).map((c, i) => (
+                      <tr key={`${c.nombre}-${i}`}>
+                        <td>{c.nombre}</td><td>{PLATAFORMA[c.columna]}</td>
+                        <td className="num">{c.proyectado ? plata(c.proyectado) : "—"}</td>
+                        <td className="num">{plata(c.gastado)}</td><td className="num">{consumo(c)}</td>
+                      </tr>
                     ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
+                  </tbody>
+                </table>
+              ) : (
+                <table className="datatable">
+                  <thead><tr><th>Cliente</th><th className="num">Proyectado</th><th className="num">Gastado</th><th className="num">Consumido</th><th className="num">Meta</th><th className="num">Google</th>{hayOtras && <th className="num">TikTok</th>}</tr></thead>
+                  <tbody>
+                    {delMes.map((c) => (
+                      <tr key={c.id}>
+                        <td><button type="button" onClick={() => setCuenta(c.id)} style={{ background: "none", border: 0, padding: 0, color: "var(--accent)", cursor: "pointer", font: "inherit" }}>{c.nombre}</button></td>
+                        <td className="num">{c.proyectado ? plata(c.proyectado) : "—"}</td>
+                        <td className="num"><b>{plata(c.gastado)}</b></td>
+                        <td className="num">{consumo(c)}</td>
+                        {gasto(c.porPlataforma.meta)}{gasto(c.porPlataforma.google)}
+                        {hayOtras && gasto(c.porPlataforma.otras)}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+            <div style={{ ...GRIS, marginTop: 10 }}>
+              El presupuesto se carga en <a href={BUSCAR_HOJA} target="_blank" rel="noreferrer">{HOJA}</a>, una pestaña por mes, desde enero de 2027.
+              {anual ? " Cada mes nuevo se suma a «PARA_PULSO»." : ` ${nombreMes(mes)} es anterior a esa hoja.`}
+            </div>
+          </>
+        ))}
 
-      <div className="card">
-        <h2>Seguidores totales de las redes</h2>
-        <div className="card-sub" style={{ marginBottom: 10 }}>Todo el crecimiento, con y sin pauta. Semana del {rango(desde)}. Una persona que sigue en dos redes cuenta dos veces.</div>
-        {redes.error && <div className="mock-note"><span>{redes.error}</span></div>}
-        {!redes.data ? (!redes.error && <p>Cargando…</p>) : deRedes.length === 0 ? (
+        {vista === "semana" && (!semana.data ? (!semana.error && <p>Cargando…</p>) : (
+          <>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 10, marginBottom: 12 }}>
+              {INDICADORES.map((i) => {
+                const b = i.de(anterior);
+                return <Grande key={i.titulo} titulo={i.titulo} valor={i.de(actual) === null ? "—" : i.como(i.de(actual)!)} detalle={`${variacion(i.de(actual), b)}antes ${b === null ? "—" : i.como(b)}`} />;
+              })}
+            </div>
+            {elegida && deLaSemana[0] && (
+              <div className="table-scroll-x" style={CAJA}>
+                <table className="datatable">
+                  <thead>
+                    <tr><th>Campaña</th><th>Plataforma</th>{INDICADORES.map((i) => <th key={i.titulo} className="num">{i.titulo}</th>)}</tr>
+                  </thead>
+                  <tbody>
+                    {deLaSemana[0].campanas.map((c) => (
+                      <tr key={c.nombre}>
+                        <td>{c.nombre}</td>
+                        <td>{PLATAFORMA[c.columna]}</td>
+                        {INDICADORES.map((i) => (
+                          <td key={i.titulo} className="num"><Valor m={c.actual} i={i} /><div style={GRIS}>antes <Valor m={c.anterior} i={i} /></div></td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </>
+        ))}
+
+        {vista === "seguidores" && (!redes.data ? (!redes.error && <p>Cargando…</p>) : deRedes.length === 0 ? (
           <p>No hay redes reconocidas para esta pestaña entre las que están conectadas.</p>
         ) : (
           <>
-            <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-              <Grande titulo="Seguidores totales" valor={oNada(sumaDe(deRedes, "total"))} />
+            <div style={FILA}>
+              <Grande titulo="Seguidores totales" valor={oNada(sumaDe(deRedes, "total"))} detalle="Quien sigue en dos redes cuenta dos veces" />
               <Grande titulo="Ganados en la semana" valor={oNada(sumaDe(deRedes, "nuevos"))}
                 detalle={`${variacion(sumaDe(ambas, "nuevos"), sumaDe(ambas, "antes"))}semana anterior ${oNada(sumaDe(deRedes, "antes"))}`} />
             </div>
-            <div className="table-scroll-x" style={{ marginTop: 16 }}>
+            <div className="table-scroll-x" style={CAJA}>
               <table className="datatable">
                 <thead><tr><th>Cuenta</th><th>Red</th><th className="num">Total</th><th className="num">Ganados en la semana</th><th className="num">Semana anterior</th></tr></thead>
                 <tbody>
@@ -272,7 +257,7 @@ export default function ProyectadoView({ session }: { session: Session }) {
               </table>
             </div>
           </>
-        )}
+        ))}
       </div>
     </div>
   );
