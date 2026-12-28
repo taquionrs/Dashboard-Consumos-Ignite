@@ -47,7 +47,7 @@ test("semana cerrada contra la anterior", () => {
 });
 
 test("meses elegibles y permisos", () => {
-  assert.deepEqual(mesesElegibles("2026-12-28").slice(0, 3), ["2027-01", "2026-12", "2026-11"]);
+  assert.deepEqual(mesesElegibles("2026-12-28").slice(0, 3), ["2026-12", "2026-11", "2026-10"]); // nunca un mes futuro
   for (const ruta of ["/proyectado", "/api/proyectado", "/api/proyectado/semana"]) {
     const pide = requiredAccess(ruta);
     assert.equal(canAccess({ pages: ["finanzas"], admin: false }, pide), true);

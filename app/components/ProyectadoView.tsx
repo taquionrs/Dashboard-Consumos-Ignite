@@ -5,7 +5,7 @@ import { MediosHeader, MediosSubnav } from "./PageChrome";
 import { fetchJson } from "@/lib/clientFetch";
 import type { Session } from "@/lib/access";
 import {
-  FILAS_FIJAS, PRIMER_MES_HOJA_ANUAL, idDe, mesesElegibles, metricasVacias, semanasCerradas, sumarDias, sumarMetricas,
+  FILAS_FIJAS, PRIMER_MES_HOJA_ANUAL, hayDatos, idDe, mesesElegibles, metricasVacias, semanasCerradas, sumarDias, sumarMetricas,
   type FilaSeguidores, type Metricas, type Montos, type ProyectadoRespuesta, type SeguidoresRespuesta, type SemanaRespuesta,
 } from "@/lib/proyectadoCore";
 
@@ -152,6 +152,9 @@ export default function ProyectadoView({ session }: { session: Session }) {
   const sin = deLaSemana.some((c) => c.actual.seguidores === null) ? null : 0;
   const actual = deLaSemana.reduce((a, c) => sumarMetricas(a, c.actual), metricasVacias(sin));
   const anterior = deLaSemana.reduce((a, c) => sumarMetricas(a, c.anterior), metricasVacias(sin));
+  const hayActual = hayDatos(actual);
+  const hayAnterior = hayDatos(anterior);
+  const deQuien = elegida ? ` de ${cuentas.get(elegida)}` : "";
   const hayOtras = delMes.some((c) => c.porPlataforma.otras.proyectado || c.porPlataforma.otras.gastado);
   const avisos = [...new Set([...(mensual.data?.warnings ?? []), ...(semana.data?.warnings ?? []), ...(redes.data?.warnings ?? [])])];
   const rango = (d: string) => `${corta(d)} al ${corta(sumarDias(d, 6))}`;
@@ -199,6 +202,7 @@ export default function ProyectadoView({ session }: { session: Session }) {
         </div>
         {mensual.error && <div className="mock-note"><span>{mensual.error}</span></div>}
         {redes.error && <div className="mock-note"><span>Seguidores: {redes.error}</span></div>}
+        {mensual.data && !totalMes.proyectado && !totalMes.gastado && !gastoFuera && <div className="mock-note" role="status"><span>No tenemos datos{deQuien} de {nombreMes(mes)}.</span></div>}
         {!mensual.data ? (!mensual.error && <p>Cargando…</p>) : (
           <>
             <div style={FILA}>
@@ -276,11 +280,15 @@ export default function ProyectadoView({ session }: { session: Session }) {
           </label>
         </div>
         {semana.error && <div className="mock-note"><span>{semana.error}</span></div>}
+        {semana.data && !hayActual && <div className="mock-note" role="status"><span>No tenemos datos{deQuien} de la semana del {rango(desde)}.</span></div>}
+        {semana.data && hayActual && !hayAnterior && <div className="mock-note" role="status"><span>No tenemos datos{deQuien} de la semana anterior ({rango(sumarDias(desde, -7))}), así que no hay con qué comparar.</span></div>}
         {!semana.data ? (!semana.error && <p>Cargando…</p>) : (
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: 10 }}>
             {INDICADORES.map((i) => {
-              const b = i.de(anterior);
-              return <Grande key={i.titulo} ayuda={QUE_ES[i.titulo]} titulo={i.titulo} valor={i.de(actual) === null ? "—" : i.como(i.de(actual)!)} detalle={`${variacion(i.de(actual), b)}antes ${b === null ? "—" : i.como(b)}`} />;
+              const a = hayActual ? i.de(actual) : null;
+              const b = hayAnterior ? i.de(anterior) : null;
+              const antes = !hayAnterior ? "sin datos de la semana anterior" : `antes ${b === null ? "—" : i.como(b)}`;
+              return <Grande key={i.titulo} ayuda={QUE_ES[i.titulo]} titulo={i.titulo} valor={a === null ? (hayActual ? "—" : "Sin datos") : i.como(a)} detalle={`${variacion(a, b)}${antes}`} />;
             })}
           </div>
         )}
@@ -297,7 +305,7 @@ export default function ProyectadoView({ session }: { session: Session }) {
                     <td>{c.nombre}</td>
                     <td>{PLATAFORMA[c.columna]}</td>
                     {INDICADORES.map((i) => (
-                      <td key={i.titulo} className="num"><Valor m={c.actual} i={i} /><div style={GRIS}>antes <Valor m={c.anterior} i={i} /></div></td>
+                      <td key={i.titulo} className="num">{hayActual ? <Valor m={c.actual} i={i} /> : "—"}<div style={GRIS}>antes {hayAnterior ? <Valor m={c.anterior} i={i} /> : "sin datos"}</div></td>
                     ))}
                   </tr>
                 ))}

@@ -102,10 +102,10 @@ export function armarProyectado(filas: FilaHoja[], gastos: GastoCampana[]): { cl
   return { clientes: lista };
 }
 
-/** Meses que se pueden mirar: los 6 anteriores, el actual y el siguiente ("AAAA-MM"), del más nuevo al más viejo. */
+/** Meses que se pueden mirar: el actual y los 6 anteriores ("AAAA-MM"), del más nuevo al más viejo. Nunca uno futuro. */
 export function mesesElegibles(hoy: string): string[] {
   const [y, m] = hoy.split("-").map(Number);
-  return [1, 0, -1, -2, -3, -4, -5, -6].map((d) => new Date(Date.UTC(y, m - 1 + d, 1)).toISOString().slice(0, 7));
+  return [0, -1, -2, -3, -4, -5, -6].map((d) => new Date(Date.UTC(y, m - 1 + d, 1)).toISOString().slice(0, 7));
 }
 
 export interface ProyectadoRespuesta { mes: string; hasta: string | null; clientes: ClienteProyectado[]; filasHoja?: string[]; warnings?: string[] }
@@ -156,6 +156,9 @@ export function sumarMetricas(a: Metricas, b: Metricas): Metricas {
     seguidores: a.seguidores === null || b.seguidores === null ? null : a.seguidores + b.seguidores,
   };
 }
+
+/** Sin inversión ni impresiones no es un «cero»: no tenemos datos de ese período. */
+export const hayDatos = (m: Metricas) => m.inversion > 0 || m.impresiones > 0;
 
 /** `seguidores` null = no se pudieron consultar: se muestran sin dato, nunca en cero. */
 export function armarSemana(filas: FilaDia[], seguidores: Seguidores[] | null, desde: string): ClienteSemana[] {
