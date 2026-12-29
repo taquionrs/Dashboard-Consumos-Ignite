@@ -6,7 +6,7 @@ import type { UtmLink, UtmStatus } from "@/lib/web/types";
 import { LANDING_NETWORKS, META_CAMPAIGN, PRESETS, SOURCE_NAME, STATUS_UTM, aamm, buildLinkFromUrl, buildMetaLink, parseUrl, reviewOf, slugify } from "@/lib/web/utm";
 import { actualizarLink, cargarPermanentes, eliminarLink, eliminarLinks, guardarLink } from "@/app/web/links/actions";
 
-type L = { slug: string; name: string; url: string };
+type L = { slug: string; name: string; url: string; urlsAnteriores?: string[] };
 const STATUSES: UtmStatus[] = ["pending", "active", "paused", "ended"];
 const fmtDate = (d?: string | null) => (d ? new Date(d.length === 10 ? `${d}T12:00:00` : d).toLocaleDateString("es-AR", { day: "2-digit", month: "2-digit", year: "2-digit" }) : "—");
 
@@ -77,7 +77,7 @@ export default function LinkTool({ landings, rows }: { landings: L[]; rows: UtmL
   const [draft, setDraft] = useState({ owner: "", start_date: "", end_date: "", notes: "" });
 
   const parsed = useMemo(() => parseUrl(raw), [raw]);
-  const known = useMemo(() => (parsed ? landings.find((l) => { try { return new URL(l.url).origin === parsed.origin; } catch { return false; } }) : undefined), [parsed, landings]);
+  const known = useMemo(() => (parsed ? landings.find((l) => { try { return [l.url, ...(l.urlsAnteriores ?? [])].some((x) => new URL(x).origin === parsed.origin); } catch { return false; } }) : undefined), [parsed, landings]);
   const urlMal = raw.trim().length > 3 && !parsed;
 
   const redes = tipo === "influencer" ? REDES_INFLUENCER : known ? (LANDING_NETWORKS[known.slug] ?? REDES_ORGANICO) : REDES_ORGANICO;

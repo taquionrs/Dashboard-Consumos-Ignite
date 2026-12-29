@@ -42,6 +42,15 @@ export const AREA_LABEL: Record<NovedadArea, string> = {
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: "2026-12-29-dominios-landings",
+    fecha: "2026-12-29",
+    tipo: "cambio",
+    area: "general",
+    titulo: "Tres landings con dominio propio",
+    detalle: "La Escapada, Cortado en Jarrito y El Enjambre ahora usan sus direcciones .com.ar. Los enlaces creados antes se siguen reconociendo.",
+    ruta: "/web/links",
+  },
+  {
     id: "2026-12-29-alerta-semanal",
     fecha: "2026-12-29",
     tipo: "nuevo",
