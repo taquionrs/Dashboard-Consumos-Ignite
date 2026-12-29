@@ -24,11 +24,12 @@ export const CHAT_MAX_CHARS = 4000;
 
 export type ChatConfig = { url: string } | { missing: true } | { invalid: string };
 
-export function readChatConfig(): ChatConfig {
-  const url = process.env.GOOGLE_CHAT_WEBHOOK_URL?.trim();
+/** `variable` elige el espacio: el del equipo (por omisión) o el de líderes (GOOGLE_CHAT_WEBHOOK_LIDERES). */
+export function readChatConfig(variable = "GOOGLE_CHAT_WEBHOOK_URL"): ChatConfig {
+  const url = process.env[variable]?.trim();
   if (!url) return { missing: true };
   if (!url.startsWith(ALLOWED_PREFIX)) {
-    return { invalid: `GOOGLE_CHAT_WEBHOOK_URL debe empezar con ${ALLOWED_PREFIX}…` };
+    return { invalid: `${variable} debe empezar con ${ALLOWED_PREFIX}…` };
   }
   return { url };
 }
