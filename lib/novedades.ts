@@ -42,6 +42,14 @@ export const AREA_LABEL: Record<NovedadArea, string> = {
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: "2026-12-29-alerta-semanal",
+    fecha: "2026-12-29",
+    tipo: "nuevo",
+    area: "general",
+    titulo: "Alerta semanal de pauta en Google Chat",
+    detalle: "Los lunes a las 9 llega el resumen de la semana contra la anterior, con total y detalle por cliente.",
+  },
+  {
     id: "2026-12-29-proyectado-dia",
     fecha: "2026-12-29",
     tipo: "nuevo",

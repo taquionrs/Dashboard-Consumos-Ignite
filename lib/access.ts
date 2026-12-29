@@ -73,7 +73,7 @@ const PROYECTADO_API = "/api/proyectado";
  * o de calentamiento nueva se suma acá y TIENE que exigir CRON_SECRET; nada
  * queda abierto por estar bajo /api/cron/.
  */
-export const CRON_PATHS = ["/api/cron/notify", "/api/cron/calentar"];
+export const CRON_PATHS = ["/api/cron/notify", "/api/cron/calentar", "/api/cron/semanal"];
 
 /**
  * Links para clientes (ver lib/compartirCore.ts): la pantalla /compartido/<código> y su ruta de datos /api/compartido/<código>/creatividades
