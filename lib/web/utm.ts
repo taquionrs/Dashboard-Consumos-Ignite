@@ -97,9 +97,9 @@ export function buildMetaLink(url: string) {
 }
 
 /** A qué landing pertenece una dirección (por su origen). Si no es de ninguna, se usa el dominio. */
-export function landingOf(url: string, landings: { slug: string; url: string }[]) {
+export function landingOf(url: string, landings: { slug: string; url: string; urlsAnteriores?: string[] }[]) {
   const u = new URL(url);
-  return landings.find((l) => { try { return new URL(l.url).origin === u.origin; } catch { return false; } })?.slug ?? u.hostname;
+  return landings.find((l) => { try { return [l.url, ...(l.urlsAnteriores ?? [])].some((x) => new URL(x).origin === u.origin); } catch { return false; } })?.slug ?? u.hostname;
 }
 
 export const STATUS_UTM: Record<string, string> = { pending: "Pendiente de cargar", active: "En uso", paused: "Pausado", ended: "Terminado" };

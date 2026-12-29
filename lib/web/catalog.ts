@@ -20,7 +20,7 @@ export type Zone = { key: string; label: string };
 export type TipoPagina = "landing" | "home";
 /** Destacadas: las páginas que las usan y la lista de barrios para clasificar cada publicación (vacía = sin barrios). */
 export type ConfigDestacadas = { barrios: string[] };
-export type Landing = { slug: string; name: string; url: string; tipo: TipoPagina; slots: Slot[]; goals: Goal[]; zones: Zone[]; crm?: boolean; popup?: boolean; redes?: boolean; destacadas?: ConfigDestacadas };
+export type Landing = { slug: string; name: string; url: string; urlsAnteriores?: string[]; tipo: TipoPagina; slots: Slot[]; goals: Goal[]; zones: Zone[]; crm?: boolean; popup?: boolean; redes?: boolean; destacadas?: ConfigDestacadas };
 
 /**
  * Páginas con Destacadas (por slug). Cada una lee las publicaciones de SU cuenta de Instagram (ver lib/instagram.ts).
@@ -101,7 +101,8 @@ const BASE_LANDINGS: Omit<Landing, "zones" | "crm" | "tipo">[] = [
   {
     slug: "la-escapada",
     name: "La Escapada",
-    url: "https://landing-la-escapada.netlify.app",
+    url: "https://laescapada.com.ar",
+    urlsAnteriores: ["https://landing-la-escapada.netlify.app"], // para reconocer los enlaces ya creados
     slots: [
       { key: "hero_tagline", label: "Frase principal del inicio", type: "multiline", default: "Hay una escapada\nesperándote más cerca\nde lo que vos pensás.", help: "Una línea por renglón." },
       { key: "kicker", label: "Título sobre los botones", type: "text", default: "Tu próxima escapada empieza acá" },
@@ -130,7 +131,8 @@ const BASE_LANDINGS: Omit<Landing, "zones" | "crm" | "tipo">[] = [
   {
     slug: "cortado-en-jarrito",
     name: "Cortado en Jarrito",
-    url: "https://landing-cortado-en-jarrito.netlify.app",
+    url: "https://cortadoenjarrito.com.ar",
+    urlsAnteriores: ["https://landing-cortado-en-jarrito.netlify.app"], // para reconocer los enlaces ya creados
     slots: [
       { key: "hero_titulo", label: "Título del inicio", type: "multiline", default: "Las historias\nde las personas\nde cada barrio", help: "Una línea por renglón (se muestran tres)." },
       { key: "hero_bajada", label: "Bajada bajo el título", type: "text", default: "Sumate a la comunidad de WhatsApp de tu barrio" },
@@ -215,7 +217,8 @@ const BASE_LANDINGS: Omit<Landing, "zones" | "crm" | "tipo">[] = [
   {
     slug: "el-enjambre",
     name: "El Enjambre",
-    url: "https://landing-el-enjambre.netlify.app",
+    url: "https://elenjambre.com.ar",
+    urlsAnteriores: ["https://landing-el-enjambre.netlify.app"], // para reconocer los enlaces ya creados
     slots: [
       { key: "hero_lead", label: "Frase del inicio", type: "text", default: "Una conversación más humana sobre la IA." },
       { key: "hero_cta", label: "Texto sobre los íconos de redes", type: "text", default: "Seguinos, sumate al Enjambre" },
@@ -303,6 +306,6 @@ export const GROUP_ORDER = ["Textos", "Descripción de cada botón", "Ajustes"];
 export const previewUrl = (base: string, mode: "preview" | "edit") => `${base.replace(/\/$/, "")}/?${mode}=1`;
 
 // --- Lo que usan las pantallas de Pulso ya migradas (Origen, Eventos, Links) ---
-export const PAGINAS_WEB: { slug: string; name: string; url: string }[] = LANDINGS.map((l) => ({ slug: l.slug, name: l.name, url: l.url }));
+export const PAGINAS_WEB: { slug: string; name: string; url: string; urlsAnteriores?: string[] }[] = LANDINGS.map((l) => ({ slug: l.slug, name: l.name, url: l.url, urlsAnteriores: l.urlsAnteriores }));
 export const paginaWeb = (slug: string | undefined | null) => PAGINAS_WEB.find((p) => p.slug === slug);
 export const nombreDePagina = (slug: string) => paginaWeb(slug)?.name ?? slug;

@@ -27,7 +27,7 @@ export default async function LinksPage() {
           <div className="card"><h2>No se pudo cargar el registro</h2><p className="card-sub">{error}</p></div>
         ) : (
           <div className="web-links">
-            <WebLinkTool landings={PAGINAS_WEB.map((l) => ({ slug: l.slug, name: l.name, url: l.url }))} rows={rows} />
+            <WebLinkTool landings={PAGINAS_WEB.map((l) => ({ slug: l.slug, name: l.name, url: l.url, urlsAnteriores: l.urlsAnteriores }))} rows={rows} />
           </div>
         )}
       </main>
