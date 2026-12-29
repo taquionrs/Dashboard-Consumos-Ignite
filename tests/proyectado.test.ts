@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { armarProyectado, armarSemana, armarSeguidores, cuentaDe, deHojaAnual, mesesElegibles, semanasCerradas } from "../lib/proyectadoCore";
+import { armarProyectado, armarSemana, armarSeguidores, cuentaDe, diasCerrados, deHojaAnual, mesesElegibles, semanasCerradas } from "../lib/proyectadoCore";
 import { canAccess, requiredAccess } from "../lib/access";
 
 const fila = (cliente: string, plataforma: string, cuenta: string, campana: string, presupuesto: number) => ({ cliente, plataforma, cuenta, campana, presupuesto });
@@ -79,4 +79,11 @@ test("hoja anual: filas por cliente y plataforma, sin cuenta publicitaria", () =
   assert.deepEqual([por("Enfoque Federal").proyectado, por("Enfoque Federal").gastado], [7, 3]);
   assert.deepEqual([por("TQN - Growing 2 - LC").proyectado, por("TQN - Growing 2 - LC").gastado], [50, 4]);
   assert.equal(por("El Enjambre").proyectado, 10);
+});
+
+test("un día contra el mismo de la semana anterior", () => {
+  assert.deepEqual(diasCerrados("2026-12-29").slice(0, 2), ["2026-12-28", "2026-12-27"]);
+  const f = (date: string, spend: number) => ({ plataforma: "meta", accountId: "1", accountName: "Cuenta", campaignName: "a", date, spend, impressions: 1, clicks: 1 });
+  const [c] = armarSemana([f("2026-12-28", 10), f("2026-12-27", 99), f("2026-12-22", 99), f("2026-12-21", 4)], null, "2026-12-28", 1);
+  assert.deepEqual([c.actual.inversion, c.anterior.inversion], [10, 4]);
 });

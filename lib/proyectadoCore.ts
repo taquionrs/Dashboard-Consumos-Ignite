@@ -141,6 +141,9 @@ export function semanasCerradas(hoy: string): string[] {
   return Array.from({ length: 8 }, (_, i) => sumarDias(ultima, -7 * i));
 }
 
+/** Los últimos 14 días ya terminados (sin contar hoy), del más nuevo al más viejo. */
+export const diasCerrados = (hoy: string): string[] => Array.from({ length: 14 }, (_, i) => sumarDias(hoy, -1 - i));
+
 export interface Metricas { inversion: number; inversionMeta: number; impresiones: number; clics: number; seguidores: number | null }
 export interface FilaDia { plataforma: string; accountId: string; accountName: string; campaignName: string; date: string; spend: number; impressions: number; clicks: number }
 /** Seguidores ganados por campaña en una semana (solo Meta). */
@@ -161,8 +164,11 @@ export function sumarMetricas(a: Metricas, b: Metricas): Metricas {
 /** Sin inversión ni impresiones no es un «cero»: no tenemos datos de ese período. */
 export const hayDatos = (m: Metricas) => m.inversion > 0 || m.impresiones > 0;
 
-/** `seguidores` null = no se pudieron consultar: se muestran sin dato, nunca en cero. */
-export function armarSemana(filas: FilaDia[], seguidores: Seguidores[] | null, desde: string): ClienteSemana[] {
+/**
+ * Un período contra el mismo de la semana anterior: `dias` es 7 para la semana y 1 para un solo día.
+ * `seguidores` null = no se pudieron consultar: se muestran sin dato, nunca en cero.
+ */
+export function armarSemana(filas: FilaDia[], seguidores: Seguidores[] | null, desde: string, dias = 7): ClienteSemana[] {
   const sin = seguidores === null ? null : 0;
   const campanas = new Map<string, CampanaSemana & { cliente: string }>();
   const de = (accountId: string, accountName: string, campaignName: string, columna: Columna) => {
@@ -173,10 +179,11 @@ export function armarSemana(filas: FilaDia[], seguidores: Seguidores[] | null, d
   };
   const anteriorDesde = sumarDias(desde, -7);
   for (const f of filas) {
-    if (f.date < anteriorDesde || f.date > sumarDias(desde, 6)) continue;
+    const esActual = f.date >= desde && f.date <= sumarDias(desde, dias - 1);
+    if (!esActual && !(f.date >= anteriorDesde && f.date <= sumarDias(anteriorDesde, dias - 1))) continue;
     if (!(f.spend > 0 || f.impressions > 0)) continue;
     const col = columnaDe(f.plataforma);
-    const m = de(f.accountId, f.accountName, f.campaignName, col)[f.date >= desde ? "actual" : "anterior"];
+    const m = de(f.accountId, f.accountName, f.campaignName, col)[esActual ? "actual" : "anterior"];
     m.inversion += f.spend;
     if (col === "meta") m.inversionMeta += f.spend;
     m.impresiones += f.impressions;

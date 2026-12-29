@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { fetchWindsorRows } from "@/lib/windsorFetch";
 import { hasWindsorCredentials, resolveDateRange } from "@/lib/windsor";
 import { cachedWithFallback, hasDegradedWarning, staleWarning, CACHE_FRESH_MS, CACHE_MAX_STALE_MS } from "@/lib/cache";
-import { armarSemana, semanasCerradas, sumarDias, type FilaDia, type Seguidores, type SemanaRespuesta } from "@/lib/proyectadoCore";
+import { armarSemana, diasCerrados, semanasCerradas, sumarDias, type FilaDia, type Seguidores, type SemanaRespuesta } from "@/lib/proyectadoCore";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 90;
@@ -17,20 +17,23 @@ const PLATAFORMAS = [
 // Los mismos campos que usa la vista de anuncios: Windsor rechaza los seguidores mezclados con otras métricas.
 const CAMPOS_SEGUIDORES = "account_id,campaign_id,ad_id,instagram_profile_follow,actions_like";
 
-/** GET /api/proyectado/semana?desde=AAAA-MM-DD (un lunes) → esa semana contra la anterior, por cuenta. */
+/** GET /api/proyectado/semana?desde=AAAA-MM-DD (un lunes) → esa semana contra la anterior; ?dia=AAAA-MM-DD → ese día contra el mismo de la semana anterior. */
 export async function GET(request: Request) {
   const hoy = resolveDateRange("today", new Date()).dateTo;
   const semanas = semanasCerradas(hoy);
-  const desde = new URL(request.url).searchParams.get("desde") || semanas[0];
-  if (!semanas.includes(desde)) return NextResponse.json({ error: "Esa semana no se puede consultar." }, { status: 400, headers: NO_STORE });
+  const params = new URL(request.url).searchParams;
+  const dia = params.get("dia");
+  const dias = dia ? 1 : 7;
+  const desde = dia || params.get("desde") || semanas[0];
+  if (!(dia ? diasCerrados(hoy) : semanas).includes(desde)) return NextResponse.json({ error: dia ? "Ese día no se puede consultar." : "Esa semana no se puede consultar." }, { status: 400, headers: NO_STORE });
   if (!hasWindsorCredentials()) return NextResponse.json({ error: "Sin conexión a Windsor.ai no hay datos para mostrar." }, { status: 503, headers: NO_STORE });
 
-  const hasta = sumarDias(desde, 6);
+  const hasta = sumarDias(desde, dias - 1);
   const anteriorDesde = sumarDias(desde, -7);
-  const anteriorHasta = sumarDias(desde, -1);
+  const anteriorHasta = sumarDias(anteriorDesde, dias - 1);
   try {
     const result = await cachedWithFallback<SemanaRespuesta>({
-      key: `proyectado-semana:${desde}`,
+      key: `proyectado-semana:${desde}:${dias}`,
       freshMs: CACHE_FRESH_MS,
       maxStaleMs: CACHE_MAX_STALE_MS,
       load: async () => {
@@ -63,7 +66,7 @@ export async function GET(request: Request) {
         } catch (err: any) {
           warnings.push(`No se pudieron consultar los seguidores de Meta. Detalle: ${err?.message || err}`);
         }
-        return { desde, hasta, anteriorDesde, anteriorHasta, clientes: armarSemana(filas, seguidores, desde), warnings: warnings.length ? warnings : undefined };
+        return { desde, hasta, anteriorDesde, anteriorHasta, clientes: armarSemana(filas, seguidores, desde, dias), warnings: warnings.length ? warnings : undefined };
       },
       isClean: (r) => r.clientes.length > 0 && !hasDegradedWarning(r.warnings),
       describe: (r) => (r.warnings ?? []).join(" | "),
