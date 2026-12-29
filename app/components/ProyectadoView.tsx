@@ -5,7 +5,7 @@ import { MediosHeader, MediosSubnav } from "./PageChrome";
 import { fetchJson } from "@/lib/clientFetch";
 import type { Session } from "@/lib/access";
 import {
-  FILAS_FIJAS, PRIMER_MES_HOJA_ANUAL, hayDatos, idDe, mesesElegibles, metricasVacias, semanasCerradas, sumarDias, sumarMetricas,
+  FILAS_FIJAS, PRIMER_MES_HOJA_ANUAL, diasCerrados, hayDatos, idDe, mesesElegibles, metricasVacias, semanasCerradas, sumarDias, sumarMetricas,
   type FilaSeguidores, type Metricas, type Montos, type ProyectadoRespuesta, type SeguidoresRespuesta, type SemanaRespuesta,
 } from "@/lib/proyectadoCore";
 
@@ -13,6 +13,7 @@ import {
 
 const hoyIso = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Argentina/Buenos_Aires" }).format(new Date());
 const nombreMes = (mes: string) => new Date(`${mes}-15T12:00:00Z`).toLocaleDateString("es-AR", { timeZone: "UTC", month: "long", year: "numeric" });
+const nombreDia = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("es-AR", { timeZone: "UTC", weekday: "long", day: "2-digit", month: "2-digit" });
 const corta = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 const plata = (n: number) => n.toLocaleString("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 0 });
 const numero = (n: number) => Math.round(n).toLocaleString("es-AR");
@@ -36,12 +37,12 @@ const QUE_ES = {
   "Seguidores": "Total de seguidores de las redes del cliente (Instagram, Facebook, TikTok y YouTube) que se pueden leer. Quien sigue en dos redes cuenta dos veces. «—» es que no hay dato.",
   "Nuevos": "Seguidores ganados en la semana elegida en «Semana contra semana», con y sin anuncios. Instagram y TikTok cuentan las altas; Facebook y YouTube además restan las bajas.",
   "Plataforma": "Dónde se publicó el anuncio: Meta (Facebook e Instagram), Google o TikTok.",
-  "Inversión": "La plata gastada en anuncios de Meta, Google y TikTok en esa semana (de lunes a domingo).",
+  "Inversión": "La plata gastada en anuncios de Meta, Google y TikTok en la semana elegida (de lunes a domingo), o ese día si elegís «Día».",
   "Impresiones": "Cuántas veces se mostró un anuncio. Si una persona lo ve tres veces, cuenta tres.",
   "Clics": "Toques o clics en los anuncios, según cada plataforma. En Meta pueden incluir reacciones o visitas al perfil, no solo idas a un sitio.",
   "Costo por clic": "Cuánto costó en promedio cada clic: inversión dividido clics. Cuanto más bajo, mejor.",
   "Seguidores por pauta (Meta)": "Seguidores de Instagram y «me gusta» de páginas de Facebook que llegaron por los anuncios. No cuenta los que llegaron solos.",
-  "Costo por seguidor (Meta)": "Toda la inversión en Meta de la semana dividida por los seguidores que llegaron por anuncios. Incluye campañas que no buscaban seguidores.",
+  "Costo por seguidor (Meta)": "Toda la inversión en Meta del período dividida por los seguidores que llegaron por anuncios. Incluye campañas que no buscaban seguidores.",
 } as const;
 type Dato = keyof typeof QUE_ES;
 
@@ -116,8 +117,11 @@ export default function ProyectadoView({ session }: { session: Session }) {
   const [mes, setMes] = useState(hoy.slice(0, 7));
   const [desde, setDesde] = useState(semanas[0]);
   const [cuenta, setCuenta] = useState("");
+  const dias = diasCerrados(hoy);
+  const [porDia, setPorDia] = useState(false);
+  const [dia, setDia] = useState(dias[0]);
   const mensual = useDatos<ProyectadoRespuesta>(`/api/proyectado?mes=${mes}`);
-  const semana = useDatos<SemanaRespuesta>(`/api/proyectado/semana?desde=${desde}`);
+  const semana = useDatos<SemanaRespuesta>(`/api/proyectado/semana?${porDia ? `dia=${dia}` : `desde=${desde}`}`);
 
   const redes = useDatos<SeguidoresRespuesta>(`/api/proyectado/seguidores?desde=${desde}`);
 
@@ -161,6 +165,9 @@ export default function ProyectadoView({ session }: { session: Session }) {
   const hayLinkedin = delMes.some((c) => c.porPlataforma.linkedin.proyectado || c.porPlataforma.linkedin.gastado);
   const avisos = [...new Set([...(mensual.data?.warnings ?? []), ...(semana.data?.warnings ?? []), ...(redes.data?.warnings ?? [])])];
   const rango = (d: string) => `${corta(d)} al ${corta(sumarDias(d, 6))}`;
+
+  const periodo = porDia ? `del ${nombreDia(dia)}` : `de la semana del ${rango(desde)}`;
+  const previo = porDia ? `el ${nombreDia(sumarDias(dia, -7))}` : "la semana anterior";
 
   const seguidoresDe = (id: string, campo: "total" | "nuevos") =>
     redes.data ? oNada(sumaDe(redes.data.cuentas.filter((f) => f.clienteId === id), campo)) : redes.error ? "—" : "…";
@@ -275,29 +282,43 @@ export default function ProyectadoView({ session }: { session: Session }) {
       <div className="card">
         <div className="card-head" style={{ alignItems: "center" }}>
           <div>
-            <h2>Semana contra semana</h2>
-            <div className="card-sub">{rango(desde)} contra {rango(sumarDias(desde, -7))}</div>
+            <h2>{porDia ? "Día contra día" : "Semana contra semana"}</h2>
+            <div className="card-sub">{porDia ? `${nombreDia(dia)} contra ${nombreDia(sumarDias(dia, -7))}` : `${rango(desde)} contra ${rango(sumarDias(desde, -7))}`}</div>
           </div>
-          <label>Semana{" "}
-            <select value={desde} onChange={(e) => setDesde(e.target.value)}>
-              {semanas.map((s) => <option key={s} value={s}>{rango(s)}</option>)}
-            </select>
-          </label>
+          <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
+            <div className="tabs" role="tablist" aria-label="Período">
+              <button type="button" role="tab" className="tab" aria-selected={!porDia} onClick={() => setPorDia(false)}>Semana</button>
+              <button type="button" role="tab" className="tab" aria-selected={porDia} onClick={() => setPorDia(true)}>Día</button>
+            </div>
+            {porDia ? (
+              <label>Día{" "}
+                <select value={dia} onChange={(e) => setDia(e.target.value)}>
+                  {dias.map((d) => <option key={d} value={d}>{nombreDia(d)}</option>)}
+                </select>
+              </label>
+            ) : (
+              <label>Semana{" "}
+                <select value={desde} onChange={(e) => setDesde(e.target.value)}>
+                  {semanas.map((s) => <option key={s} value={s}>{rango(s)}</option>)}
+                </select>
+              </label>
+            )}
+          </div>
         </div>
         {semana.error && <div className="mock-note"><span>{semana.error}</span></div>}
-        {semana.data && !hayActual && <div className="mock-note" role="status"><span>No tenemos datos{deQuien} de la semana del {rango(desde)}.</span></div>}
-        {semana.data && hayActual && !hayAnterior && <div className="mock-note" role="status"><span>No tenemos datos{deQuien} de la semana anterior ({rango(sumarDias(desde, -7))}), así que no hay con qué comparar.</span></div>}
+        {semana.data && !hayActual && <div className="mock-note" role="status"><span>No tenemos datos{deQuien} {periodo}.</span></div>}
+        {semana.data && hayActual && !hayAnterior && <div className="mock-note" role="status"><span>No tenemos datos{deQuien} de {porDia ? previo : `la semana anterior (${rango(sumarDias(desde, -7))})`}, así que no hay con qué comparar.</span></div>}
         {!semana.data ? (!semana.error && <p>Cargando…</p>) : (
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: 10 }}>
             {INDICADORES.map((i) => {
               const a = hayActual ? i.de(actual) : null;
               const b = hayAnterior ? i.de(anterior) : null;
-              const antes = !hayAnterior ? "sin datos de la semana anterior" : `antes ${b === null ? "—" : i.como(b)}`;
+              const antes = !hayAnterior ? `sin datos de ${previo}` : `antes ${b === null ? "—" : i.como(b)}`;
               return <Grande key={i.titulo} ayuda={QUE_ES[i.titulo]} titulo={i.titulo} valor={a === null ? (hayActual ? "—" : "Sin datos") : i.como(a)} detalle={`${variacion(a, b)}${antes}`} />;
             })}
           </div>
         )}
-        <Glosario datos={INDICADORES.map((i) => i.titulo)} nota="▲ y ▼ comparan con la semana anterior." />
+        <Glosario datos={INDICADORES.map((i) => i.titulo)} nota={porDia ? "▲ y ▼ comparan con el mismo día de la semana anterior. El día de hoy no aparece porque todavía no terminó." : "▲ y ▼ comparan con la semana anterior."} />
         {elegida && deLaSemana[0] && (
           <div className="table-scroll-x" style={{ ...CAJA, marginTop: 12 }}>
             <table className="datatable">

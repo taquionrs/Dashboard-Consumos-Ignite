@@ -42,6 +42,14 @@ export const AREA_LABEL: Record<NovedadArea, string> = {
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: "2026-12-29-proyectado-dia",
+    fecha: "2026-12-29",
+    tipo: "nuevo",
+    area: "general",
+    titulo: "Proyectado: comparación por día",
+    detalle: "Además de la semana, ahora podés elegir un día y compararlo con el mismo día de la semana anterior.",
+  },
+  {
     id: "2026-12-28-proyectado-diciembre",
     fecha: "2026-12-28",
     tipo: "mejora",
