@@ -42,6 +42,15 @@ export const AREA_LABEL: Record<NovedadArea, string> = {
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: "2026-12-30-ga4-conectado",
+    fecha: "2026-12-30",
+    tipo: "nuevo",
+    area: "general",
+    titulo: "Web: Pulso ya lee Google Analytics",
+    detalle: "En «GA4 y Clarity» ves el estado de cada landing y, al elegir una, sus números contra los de Google.",
+    ruta: "/web/ga4",
+  },
+  {
     id: "2026-12-29-dominios-landings",
     fecha: "2026-12-29",
     tipo: "cambio",
