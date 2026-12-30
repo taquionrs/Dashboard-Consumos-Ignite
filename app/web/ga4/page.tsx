@@ -30,12 +30,12 @@ export default async function Ga4({ searchParams }: { searchParams: Params }) {
   const events = incluirRobots ? todos : limpios;
 
   // GA4 se lee por dominio: sin landing elegida se muestra el estado de cada una y no el detalle.
-  const ga = pagina ? await ga4Resumen(hostDe(pagina.url), days, incluirRobots) : null;
+  const ga = pagina ? await ga4Resumen(hostDe(pagina.url), days, incluirRobots, pagina.slug) : null;
   // De a una: GA4 admite pocas consultas simultáneas por propiedad y, pidiendo todas juntas, alguna daba error 429.
   let todas: { l: (typeof LANDINGS)[number]; g: EstadoGa4 }[] | null = null;
   if (!pagina) {
     todas = [];
-    for (const l of LANDINGS) todas.push({ l, g: await ga4Resumen(hostDe(l.url), days, incluirRobots) });
+    for (const l of LANDINGS) todas.push({ l, g: await ga4Resumen(hostDe(l.url), days, incluirRobots, l.slug) });
   }
   const mine = pagina ? events.filter((e) => e.client === pagina.slug) : [];
   const propios = (ev: string) => mine.filter((e) => e.event === ev).length;
@@ -128,7 +128,7 @@ export default async function Ga4({ searchParams }: { searchParams: Params }) {
           )}
         </>
       )}
-      <p className="muted small">Página: {pagina ? nameOf(pagina.slug) : "todas"}. GA4 se lee por el dominio de cada landing; los datos se guardan 10 minutos.</p>
+      <p className="muted small">Página: {pagina ? nameOf(pagina.slug) : "todas"}. GA4 se lee en la propiedad de cada cliente, por el dominio de la landing; los datos se guardan 10 minutos.</p>
     </>
   );
 }
