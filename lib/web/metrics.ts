@@ -87,6 +87,24 @@ export function funnel(events: EventRow[]) {
   ];
 }
 
+/**
+ * Del formulario a las dos conversiones: completar el formulario y, en las comunidades con grupo, entrar al grupo de WhatsApp.
+ * form_view y form_start se miden desde el 30/12/2026: antes de esa fecha solo hay envíos.
+ */
+export function formFunnel(events: EventRow[]) {
+  const de = (name: string) => uniq(events.filter((e) => e.event === name)).size;
+  const vistos = de("form_view");
+  if (!vistos) return [];
+  const steps = [
+    { label: "Vieron el formulario", n: vistos },
+    { label: "Empezaron a completarlo", n: de("form_start") },
+    { label: "Lo enviaron (conversión 1)", n: de("form_submit") },
+  ];
+  const grupo = de("grupo_wsp_click");
+  if (grupo) steps.push({ label: "Tocaron entrar al grupo (conversión 2)", n: grupo });
+  return steps;
+}
+
 export function byCountry(events: EventRow[]) {
   const m = new Map<string, Set<string>>();
   for (const e of events.filter((x) => x.event === "pageview")) {

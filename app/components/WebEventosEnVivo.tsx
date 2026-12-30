@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { EventRow } from "@/lib/web/types";
 
-const ETIQUETA: Record<string, string> = { pageview: "Visita", scroll: "Scroll", click: "Clic en red", post_click: "Clic en video", whatsapp_click: "Clic en WhatsApp", form_submit: "Envío de formulario", popup_view: "Pop-up mostrado", form_descartado: "Envío descartado (parecía un robot)", form_error: "Envío con error" };
+const ETIQUETA: Record<string, string> = { pageview: "Visita", scroll: "Scroll", click: "Clic en red", post_click: "Clic en video", whatsapp_click: "Clic en WhatsApp", form_submit: "Envío de formulario", popup_view: "Pop-up mostrado", form_view: "Vio el formulario", form_start: "Empezó el formulario", grupo_wsp_click: "Entrar al grupo de WhatsApp", form_descartado: "Envío descartado (parecía un robot)", form_error: "Envío con error" };
 const clave = (e: EventRow) => `${e.created_at}|${e.client}|${e.event}|${e.target ?? ""}|${e.visitor_id ?? ""}`;
 const host = (u?: string | null) => { try { return u ? new URL(u).hostname.replace(/^www\./, "") : ""; } catch { return ""; } };
 const origen = (e: EventRow) => e.utm_source || host(e.referrer) || "Directo";
