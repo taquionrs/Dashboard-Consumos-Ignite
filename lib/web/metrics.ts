@@ -92,9 +92,12 @@ export function funnel(events: EventRow[]) {
  * form_view y form_start se miden desde el 30/12/2026: antes de esa fecha solo hay envíos.
  */
 export function formFunnel(events: EventRow[]) {
-  const de = (name: string) => uniq(events.filter((e) => e.event === name)).size;
+  // Los envíos se guardaban desde antes: se cuenta todo desde la primera vista, para comparar el mismo tramo.
+  const desde = events.filter((e) => e.event === "form_view").map((e) => e.created_at).sort()[0];
+  if (!desde) return [];
+  const medidos = events.filter((e) => e.created_at >= desde);
+  const de = (name: string) => uniq(medidos.filter((e) => e.event === name)).size;
   const vistos = de("form_view");
-  if (!vistos) return [];
   const steps = [
     { label: "Vieron el formulario", n: vistos },
     { label: "Empezaron a completarlo", n: de("form_start") },
