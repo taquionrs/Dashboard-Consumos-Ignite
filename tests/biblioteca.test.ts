@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, statSync, existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { DOCUMENTOS, documentoPorId, revisarDocumentos, seriesDe, CATEGORIAS } from "../lib/biblioteca";
+import { DOCUMENTOS, documentoPorId, revisarDocumentos, seriesDe, visiblesDe, CATEGORIAS } from "../lib/biblioteca";
 
 const RAIZ = join(__dirname, "..", "biblioteca");
 
@@ -41,4 +41,11 @@ test("series: la vigente primero y las anteriores aparte; búsqueda por id", () 
   assert.equal(documentoPorId("plan-de-utms-de-las-landings")?.categoria, "web");
   assert.equal(documentoPorId("../etc/passwd"), undefined);
   for (const c of CATEGORIAS) assert.ok(seriesDe(c.key).length > 0, `categoría vacía: ${c.key}`);
+});
+
+test("la pantalla muestra solo la última versión, y ninguna de un documento reemplazado", () => {
+  const todos = CATEGORIAS.flatMap((c) => visiblesDe(c.key));
+  assert.ok(todos.every((d) => d.vigente && !d.reemplazadoPor));
+  assert.ok(!todos.some((d) => d.serie === "eventos-de-las-landings"));
+  assert.equal(todos.filter((d) => d.serie === "medicion-de-las-landings").length, 1);
 });
