@@ -93,7 +93,8 @@ export async function ga4Resumen(host: string, dias: number, incluirRobots: bool
   } catch (e) {
     valor = { estado: "error", mensaje: e instanceof Error ? e.message : "No se pudo leer GA4." };
   }
-  cache.set(clave, { vence: Date.now() + 10 * 60_000, valor });
+  // Un error no se guarda: al recargar se vuelve a intentar.
+  if (valor.estado === "ok") cache.set(clave, { vence: Date.now() + 10 * 60_000, valor });
   return valor;
 }
 

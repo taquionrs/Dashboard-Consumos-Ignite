@@ -31,7 +31,12 @@ export default async function Ga4({ searchParams }: { searchParams: Params }) {
 
   // GA4 se lee por dominio: sin landing elegida se muestra el estado de cada una y no el detalle.
   const ga = pagina ? await ga4Resumen(hostDe(pagina.url), days, incluirRobots) : null;
-  const todas = pagina ? null : await Promise.all(LANDINGS.map(async (l) => ({ l, g: await ga4Resumen(hostDe(l.url), days, incluirRobots) })));
+  // De a una: GA4 admite pocas consultas simultáneas por propiedad y, pidiendo todas juntas, alguna daba error 429.
+  let todas: { l: (typeof LANDINGS)[number]; g: EstadoGa4 }[] | null = null;
+  if (!pagina) {
+    todas = [];
+    for (const l of LANDINGS) todas.push({ l, g: await ga4Resumen(hostDe(l.url), days, incluirRobots) });
+  }
   const mine = pagina ? events.filter((e) => e.client === pagina.slug) : [];
   const propios = (ev: string) => mine.filter((e) => e.event === ev).length;
 
