@@ -42,6 +42,15 @@ export const AREA_LABEL: Record<NovedadArea, string> = {
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: "2026-12-30-guia-medicion",
+    fecha: "2026-12-30",
+    tipo: "nuevo",
+    area: "general",
+    titulo: "Guía de medición de las landings",
+    detalle: "En la Biblioteca: qué se mide, dónde se mira y qué hacer si algo falla.",
+    ruta: "/biblioteca",
+  },
+  {
     id: "2026-12-30-ga4-conectado",
     fecha: "2026-12-30",
     tipo: "nuevo",
