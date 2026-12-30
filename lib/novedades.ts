@@ -42,6 +42,15 @@ export const AREA_LABEL: Record<NovedadArea, string> = {
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: "2026-12-alerta-semanal-plataformas",
+    fecha: "2026-12-30",
+    tipo: "mejora",
+    area: "alertas",
+    titulo: "La alerta de los lunes detalla Google Ads y TikTok Ads",
+    detalle: "Además del total, el mensaje muestra inversión, impresiones, clics y costo por clic de Google Ads y TikTok Ads, en el total y en cada cliente que haya invertido esa semana. Si es largo, llega en más de un mensaje.",
+    ruta: "/proyectado",
+  },
+  {
     id: "2026-12-30-guia-medicion",
     fecha: "2026-12-30",
     tipo: "nuevo",
