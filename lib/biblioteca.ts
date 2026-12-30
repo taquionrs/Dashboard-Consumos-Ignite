@@ -3,7 +3,8 @@
  *
  * Regla: UNA ficha por cada archivo de la carpeta `biblioteca/` y UN archivo por cada ficha (lo verifica tests/biblioteca.test.ts).
  * Para sumar un documento: copiá el PDF en `biblioteca/<categoría>/` y agregá su ficha acá abajo. Para reemplazarlo por una versión nueva:
- * agregá la ficha nueva con la misma `serie` y pasá la anterior a `vigente: false` (queda en «Versiones anteriores»).
+ * agregá la ficha nueva con la misma `serie` y pasá la anterior a `vigente: false`: la pantalla muestra solo la vigente.
+ * Si otro documento lo reemplaza, poné `reemplazadoPor` en la vigente y la serie entera deja de mostrarse.
  *
  * Los archivos NO están en `public/`: se sirven por /api/biblioteca/<id>, que exige sesión de Pulso (lo mismo que el resto).
  * Sin dependencias del navegador ni del servidor: la usan la pantalla, la ruta y las pruebas.
@@ -13,7 +14,7 @@ export type CategoriaKey = "como-usar" | "criterios" | "web" | "reportes" | "tec
 
 export const CATEGORIAS: { key: CategoriaKey; titulo: string; detalle: string }[] = [
   { key: "como-usar", titulo: "Cómo usar Pulso", detalle: "Guías paso a paso para el equipo." },
-  { key: "criterios", titulo: "Criterios y definiciones", detalle: "Qué significa cada métrica y cada evento, y cuándo algo es bueno o malo." },
+  { key: "criterios", titulo: "Criterios y definiciones", detalle: "Qué significa cada métrica y cuándo algo es bueno o malo." },
   { key: "web", titulo: "Web y landings", detalle: "Medición de las landings: UTMs, reportes, conexión de datos y pedidos de mejora." },
   { key: "reportes", titulo: "Reportes de referencia", detalle: "Informes de pauta ya entregados, como modelo del nivel de análisis que buscamos." },
   { key: "tecnica", titulo: "Documentación técnica", detalle: "Cómo funcionan por dentro las partes más delicadas de Pulso." },
@@ -26,7 +27,7 @@ export interface Documento {
   /** Una línea: para qué sirve. */
   descripcion: string;
   categoria: CategoriaKey;
-  /** Documentos de la misma serie son versiones del mismo documento; se muestra la vigente y las demás van plegadas. */
+  /** Documentos de la misma serie son versiones del mismo documento; en la pantalla se muestra solo la vigente. */
   serie: string;
   version: string;
   /** AAAA-MM-DD. */
@@ -34,6 +35,8 @@ export interface Documento {
   /** Ruta dentro de `biblioteca/`. */
   archivo: string;
   vigente: boolean;
+  /** Id del documento que lo dejó viejo: la serie ya no se muestra. */
+  reemplazadoPor?: string;
 }
 
 export const DOCUMENTOS: Documento[] = [
@@ -44,7 +47,7 @@ export const DOCUMENTOS: Documento[] = [
   { id: "tu-acceso-y-perfiles", titulo: "Tu acceso y qué ve cada perfil", descripcion: "Los niveles de acceso de Pulso, una ficha por sección y cómo pedir más acceso.", categoria: "como-usar", serie: "tu-acceso", version: "V1", fecha: "2026-12-24", archivo: "como-usar/tu-acceso-y-perfiles-v1.pdf", vigente: true },
   // Criterios y definiciones
   { id: "criterios-de-bueno-y-malo-por-metrica", titulo: "Criterios de bueno y malo por métrica", descripcion: "Con qué valor una métrica se considera buena, regular o mala, y qué hacer en cada caso.", categoria: "criterios", serie: "criterios-metricas", version: "V1", fecha: "2026-12-07", archivo: "criterios/criterios-de-bueno-y-malo-por-metrica-v1.pdf", vigente: true },
-  { id: "eventos-de-las-landings-v2", titulo: "Eventos de las landings: definición", descripcion: "Qué evento mide cada landing, cuándo se dispara y los tres niveles propuestos (atención, interés, conversión).", categoria: "criterios", serie: "eventos-de-las-landings", version: "V2", fecha: "2026-12-16", archivo: "criterios/eventos-de-las-landings-v2.pdf", vigente: true },
+  { id: "eventos-de-las-landings-v2", titulo: "Eventos de las landings: definición", descripcion: "Qué evento mide cada landing, cuándo se dispara y los tres niveles propuestos (atención, interés, conversión).", categoria: "criterios", serie: "eventos-de-las-landings", version: "V2", fecha: "2026-12-16", archivo: "criterios/eventos-de-las-landings-v2.pdf", vigente: true, reemplazadoPor: "medicion-de-las-landings" },
   { id: "eventos-de-las-landings-v1", titulo: "Eventos de las landings: definición", descripcion: "Primera versión de la definición de eventos.", categoria: "criterios", serie: "eventos-de-las-landings", version: "V1", fecha: "2026-12-16", archivo: "criterios/eventos-de-las-landings-v1.pdf", vigente: false },
   { id: "eventos-de-medicion-2026-12-04", titulo: "Eventos de medición de las landings", descripcion: "Primer relevamiento de qué se mide y dónde queda guardado (datos al 4/12/2026).", categoria: "criterios", serie: "eventos-de-las-landings", version: "4/12/2026", fecha: "2026-12-07", archivo: "criterios/eventos-de-medicion-2026-12-04.pdf", vigente: false },
 
@@ -80,6 +83,9 @@ export function seriesDe(categoria: CategoriaKey): { vigente: Documento; anterio
     .sort((a, b) => b.vigente.fecha.localeCompare(a.vigente.fecha));
 }
 
+/** Lo que muestra la pantalla: la última versión de cada documento que sigue en uso. */
+export const visiblesDe = (categoria: CategoriaKey): Documento[] => seriesDe(categoria).map((s) => s.vigente).filter((d) => !d.reemplazadoPor);
+
 /** Problemas de la lista (vacía si está bien): ids repetidos, series sin vigente o con más de una, categorías que no existen. */
 export function revisarDocumentos(docs: Documento[] = DOCUMENTOS): string[] {
   const errores: string[] = [];
@@ -93,6 +99,7 @@ export function revisarDocumentos(docs: Documento[] = DOCUMENTOS): string[] {
     archivos.add(d.archivo);
     if (!CATEGORIAS.some((c) => c.key === d.categoria)) errores.push(`categoría inexistente en ${d.id}`);
     if (!d.archivo.startsWith(d.categoria + "/") || d.archivo.includes("..")) errores.push(`el archivo de ${d.id} no está en la carpeta de su categoría`);
+    if (d.reemplazadoPor && !docs.some((x) => x.id === d.reemplazadoPor && x.vigente)) errores.push(`el reemplazo de ${d.id} no existe o no es vigente`);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(d.fecha)) errores.push(`fecha inválida en ${d.id}`);
   }
   for (const serie of new Set(docs.map((d) => d.serie))) {

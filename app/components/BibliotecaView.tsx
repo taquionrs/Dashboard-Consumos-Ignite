@@ -1,6 +1,6 @@
 import { PageHeader } from "./PageChrome";
 import type { Session } from "@/lib/access";
-import { CATEGORIAS, DOCUMENTOS, seriesDe, type Documento } from "@/lib/biblioteca";
+import { CATEGORIAS, visiblesDe, type Documento } from "@/lib/biblioteca";
 
 const fechaCorta = (iso: string) => iso.split("-").reverse().join("/");
 
@@ -20,30 +20,14 @@ function Ficha({ doc }: { doc: Documento }) {
 export default function BibliotecaView({ session }: { session: Session }) {
   return (
     <div className="wrap">
-      <PageHeader title="Pulso Ignite — Biblioteca" sub={`${DOCUMENTOS.filter((d) => d.vigente).length} documentos para usar y entender Pulso`} session={session} current="biblioteca" />
+      <PageHeader title="Pulso Ignite — Biblioteca" sub={`${CATEGORIAS.flatMap((c) => visiblesDe(c.key)).length} documentos para usar y entender Pulso`} session={session} current="biblioteca" />
       {CATEGORIAS.map((c) => (
         <section key={c.key} className="biblio-cat">
           <h2>{c.titulo}</h2>
           <p className="hint">{c.detalle}</p>
           <div className="biblio-grid">
-            {seriesDe(c.key).map(({ vigente, anteriores }) => (
-              <div key={vigente.id} className="biblio-item">
-                <Ficha doc={vigente} />
-                {anteriores.length > 0 && (
-                  <details className="biblio-ant">
-                    <summary>Versiones anteriores ({anteriores.length})</summary>
-                    <ul>
-                      {anteriores.map((a) => (
-                        <li key={a.id}>
-                          <a href={`/api/biblioteca/${a.id}`} target="_blank" rel="noopener noreferrer">
-                            {a.version} · {fechaCorta(a.fecha)}
-                          </a>
-                        </li>
-                      ))}
-                    </ul>
-                  </details>
-                )}
-              </div>
+            {visiblesDe(c.key).map((d) => (
+              <Ficha key={d.id} doc={d} />
             ))}
           </div>
         </section>
