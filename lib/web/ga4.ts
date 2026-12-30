@@ -1,13 +1,22 @@
 // Lectura de GA4 (Google Analytics Data API). SOLO LECTURA. Sin credenciales cargadas, Pulso muestra «sin conexión» y nada más se rompe.
 //
 // Variables (las carga una persona en Vercel, como Sensitive; nunca por chat):
-//   GA4_PROPERTY_ID            número de la propiedad (solo dígitos)
-//   GA4_SERVICE_ACCOUNT_EMAIL  correo de la cuenta de servicio con rol «Lector» en la propiedad
+//   GA4_PROPIEDADES            «slug=número,slug=número»: la propiedad de cada landing (cada cliente tiene la suya)
+//   GA4_PROPERTY_ID            propiedad que se usa para las landings que no figuren arriba
+//   GA4_SERVICE_ACCOUNT_EMAIL  correo de la cuenta de servicio con rol «Lector» en cada propiedad
 //   GA4_SERVICE_ACCOUNT_KEY    clave privada de esa cuenta (el texto «-----BEGIN PRIVATE KEY-----…»; los \n escritos como \\n se aceptan)
-// Cada landing es un flujo de datos de la misma propiedad: se distinguen por el dominio (dimensión hostName).
+// Dos landings de un mismo cliente pueden compartir propiedad: se distinguen por el dominio (dimensión hostName).
 import { createSign } from "node:crypto";
 
-export const ga4Configurado = () => Boolean(process.env.GA4_PROPERTY_ID && process.env.GA4_SERVICE_ACCOUNT_EMAIL && process.env.GA4_SERVICE_ACCOUNT_KEY);
+/** Número de propiedad de una landing: el suyo en GA4_PROPIEDADES o, si no figura, GA4_PROPERTY_ID. */
+export function propiedadGa4(slug = ""): string | null {
+  const par = (process.env.GA4_PROPIEDADES ?? "").split(",").map((p) => p.trim().split("="));
+  const id = par.find(([s]) => s?.trim() === slug)?.[1]?.trim();
+  if (id && /^\d+$/.test(id)) return id;
+  return process.env.GA4_PROPERTY_ID || null;
+}
+
+export const ga4Configurado = (slug?: string) => Boolean(propiedadGa4(slug) && process.env.GA4_SERVICE_ACCOUNT_EMAIL && process.env.GA4_SERVICE_ACCOUNT_KEY);
 
 const b64u = (x: string | Buffer) => Buffer.from(x).toString("base64url");
 
@@ -48,10 +57,11 @@ export type EstadoGa4 = { estado: "sin_configurar" } | { estado: "error"; mensaj
 const cache = new Map<string, { vence: number; valor: EstadoGa4 }>();
 const num = (x: string | undefined) => Number(x ?? 0) || 0;
 
-/** Resumen de GA4 de una landing (por su dominio) en los últimos `dias` días. Cache de 10 minutos. */
-export async function ga4Resumen(host: string, dias: number, incluirRobots: boolean): Promise<EstadoGa4> {
-  if (!ga4Configurado()) return { estado: "sin_configurar" };
-  const clave = `${host}|${dias}|${incluirRobots}`;
+/** Resumen de GA4 de una landing (por su dominio, en la propiedad de su cliente) en los últimos `dias` días. Cache de 10 minutos. */
+export async function ga4Resumen(host: string, dias: number, incluirRobots: boolean, slug?: string): Promise<EstadoGa4> {
+  if (!ga4Configurado(slug)) return { estado: "sin_configurar" };
+  const propiedad = propiedadGa4(slug)!;
+  const clave = `${propiedad}|${host}|${dias}|${incluirRobots}`;
   const guardado = cache.get(clave);
   if (guardado && guardado.vence > Date.now()) return guardado.valor;
   let valor: EstadoGa4;
@@ -60,7 +70,7 @@ export async function ga4Resumen(host: string, dias: number, incluirRobots: bool
     // Mismo criterio que la sección Web: sin EE. UU., salvo que se pidan los robots.
     if (!incluirRobots) filtros.push({ notExpression: { filter: { fieldName: "country", stringFilter: { matchType: "EXACT", value: "United States" } } } });
     const base = { dateRanges: [{ startDate: `${dias - 1}daysAgo`, endDate: "today" }], dimensionFilter: { andGroup: { expressions: filtros } } };
-    const res = await fetch(`https://analyticsdata.googleapis.com/v1beta/properties/${encodeURIComponent(process.env.GA4_PROPERTY_ID!)}:batchRunReports`, {
+    const res = await fetch(`https://analyticsdata.googleapis.com/v1beta/properties/${encodeURIComponent(propiedad)}:batchRunReports`, {
       method: "POST",
       cache: "no-store",
       headers: { Authorization: `Bearer ${await accessToken()}`, "Content-Type": "application/json" },

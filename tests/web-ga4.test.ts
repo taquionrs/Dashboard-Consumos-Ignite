@@ -1,11 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { generateKeyPairSync } from "node:crypto";
-import { ga4Resumen, ga4Configurado, clarityUrl } from "../lib/web/ga4";
+import { ga4Resumen, ga4Configurado, clarityUrl, propiedadGa4 } from "../lib/web/ga4";
 import { EQUIVALENCIAS_GA4 } from "../lib/web/equivalenciasGa4";
 import { etiquetaEvento } from "../lib/web/etiquetas";
 
-const VARS = ["GA4_PROPERTY_ID", "GA4_SERVICE_ACCOUNT_EMAIL", "GA4_SERVICE_ACCOUNT_KEY", "CLARITY_PROYECTOS"] as const;
+const VARS = ["GA4_PROPERTY_ID", "GA4_PROPIEDADES", "GA4_SERVICE_ACCOUNT_EMAIL", "GA4_SERVICE_ACCOUNT_KEY", "CLARITY_PROYECTOS"] as const;
 async function conEntorno(v: Partial<Record<(typeof VARS)[number], string>>, fn: () => Promise<void>) {
   const antes = Object.fromEntries(VARS.map((k) => [k, process.env[k]]));
   const f = globalThis.fetch;
@@ -61,6 +61,29 @@ test("con credenciales: arma el resumen, filtra EE. UU. y el dominio", () => {
     const conRobots = await ga4Resumen("sitio-prueba.example", 30, true);
     assert.equal(conRobots.estado, "ok");
     assert.equal(pedido.body.requests[0].dimensionFilter.andGroup.expressions.length, 1);
+  });
+});
+
+test("propiedad por cliente: la propia manda, y sin figurar usa la general", () => conEntorno({ GA4_PROPERTY_ID: "1", GA4_PROPIEDADES: "la-escapada=22, cortado-home=33,el-enjambre=<mal>" }, async () => {
+  assert.equal(propiedadGa4("la-escapada"), "22");
+  assert.equal(propiedadGa4("cortado-home"), "33");
+  assert.equal(propiedadGa4("el-enjambre"), "1");
+  assert.equal(propiedadGa4("otra"), "1");
+}));
+
+test("cada landing consulta su propiedad", () => {
+  const { privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048, privateKeyEncoding: { type: "pkcs8", format: "pem" }, publicKeyEncoding: { type: "spki", format: "pem" } });
+  return conEntorno({ GA4_PROPIEDADES: "la-escapada=22,el-enjambre=33", GA4_SERVICE_ACCOUNT_EMAIL: "a@b", GA4_SERVICE_ACCOUNT_KEY: privateKey }, async () => {
+    const pedidas: string[] = [];
+    globalThis.fetch = (async (u: any) => {
+      if (String(u).includes("oauth2")) return new Response(JSON.stringify({ access_token: "t", expires_in: 3600 }));
+      pedidas.push(String(u).match(/properties\/(\d+)/)![1]);
+      return new Response(JSON.stringify({ reports: [{}, {}, {}, {}] }));
+    }) as typeof fetch;
+    await ga4Resumen("uno.example", 30, false, "la-escapada");
+    await ga4Resumen("uno.example", 30, false, "el-enjambre");
+    assert.deepEqual(pedidas, ["22", "33"]);
+    assert.equal(ga4Configurado("sin-propiedad"), false);
   });
 });
 
