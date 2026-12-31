@@ -42,6 +42,15 @@ export const AREA_LABEL: Record<NovedadArea, string> = {
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: "2026-12-utm-youtube-tiktok",
+    fecha: "2026-12-31",
+    tipo: "mejora",
+    area: "general",
+    titulo: "Link para anuncios de YouTube y un solo link para TikTok",
+    detalle: "El generador de links suma «Anuncio de YouTube». En TikTok Ads ya no pide nombre ni anuncio: es un solo link y TikTok completa los nombres, como en Meta.",
+    ruta: "/web/links",
+  },
+  {
     id: "2026-12-utm-perfil-redes",
     fecha: "2026-12-31",
     tipo: "nuevo",
