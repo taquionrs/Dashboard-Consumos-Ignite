@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { buildMetaLink, META_PARAMS } from "../lib/web/utm";
+import { buildLinkFromUrl, buildMetaLink, META_PARAMS, PERFILES, PRESETS } from "../lib/web/utm";
 
 test("el link de Meta lleva el destino y las UTMs con los nombres que completa Meta", () => {
   const l = buildMetaLink("https://landing-la-escapada.netlify.app");
@@ -19,4 +19,15 @@ test("el botón copia el link completo, también en Meta (no solo los parámetro
   const src = readFileSync(new URL("../app/components/WebLinkTool.tsx", import.meta.url), "utf8");
   assert.match(src, /const texto = link;/);
   assert.ok(!/res\.meta \? META_PARAMS/.test(src));
+});
+
+test("cada red tiene su link de perfil, permanente y distinto", () => {
+  const links = PERFILES.map(({ red, preset }) => {
+    const p = PRESETS.find((x) => x.id === preset)!;
+    assert.equal(p.source, red);
+    assert.equal(p.content, "bio");
+    assert.ok(p.permanent);
+    return buildLinkFromUrl("https://sitio.com.ar", p);
+  });
+  assert.equal(new Set(links).size, 7);
 });

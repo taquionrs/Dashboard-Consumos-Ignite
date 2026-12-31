@@ -42,6 +42,15 @@ export const AREA_LABEL: Record<NovedadArea, string> = {
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: "2026-12-utm-perfil-redes",
+    fecha: "2026-12-31",
+    tipo: "nuevo",
+    area: "general",
+    titulo: "Links para el perfil de cada red",
+    detalle: "En el generador de links hay un botón por red (Instagram, TikTok, YouTube, Facebook, LinkedIn, Spotify y WhatsApp) para armar el link fijo del perfil con sus etiquetas.",
+    ruta: "/web/links",
+  },
+  {
     id: "2026-12-alerta-semanal-plataformas",
     fecha: "2026-12-30",
     tipo: "mejora",

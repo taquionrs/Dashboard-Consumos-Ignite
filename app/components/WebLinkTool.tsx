@@ -3,14 +3,14 @@ import "../web/links/links.css";
 import { Fragment, useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import type { UtmLink, UtmStatus } from "@/lib/web/types";
-import { LANDING_NETWORKS, META_CAMPAIGN, PRESETS, SOURCE_NAME, STATUS_UTM, aamm, buildLinkFromUrl, buildMetaLink, parseUrl, reviewOf, slugify } from "@/lib/web/utm";
+import { LANDING_NETWORKS, META_CAMPAIGN, PERFILES, PRESETS, SOURCE_NAME, STATUS_UTM, aamm, buildLinkFromUrl, buildMetaLink, parseUrl, reviewOf, slugify } from "@/lib/web/utm";
 import { actualizarLink, cargarPermanentes, eliminarLink, eliminarLinks, guardarLink } from "@/app/web/links/actions";
 
 type L = { slug: string; name: string; url: string; urlsAnteriores?: string[] };
 const STATUSES: UtmStatus[] = ["pending", "active", "paused", "ended"];
 const fmtDate = (d?: string | null) => (d ? new Date(d.length === 10 ? `${d}T12:00:00` : d).toLocaleDateString("es-AR", { day: "2-digit", month: "2-digit", year: "2-digit" }) : "—");
 
-type Tipo = "organico" | "meta" | "tiktok_ads" | "google_ads" | "influencer" | "email" | "qr";
+type Tipo = "perfil" | "organico" | "meta" | "tiktok_ads" | "google_ads" | "influencer" | "email" | "qr";
 const TIPOS: { id: Tipo; label: string; help: string }[] = [
   { id: "organico", label: "Orgánico", help: "Bio, historias, reels, descripciones" },
   { id: "meta", label: "Anuncio de Meta", help: "Instagram y Facebook Ads" },
@@ -82,7 +82,7 @@ export default function LinkTool({ landings, rows }: { landings: L[]; rows: UtmL
 
   const redes = tipo === "influencer" ? REDES_INFLUENCER : known ? (LANDING_NETWORKS[known.slug] ?? REDES_ORGANICO) : REDES_ORGANICO;
   const lugares = red ? PRESETS.filter((p) => p.source === red) : [];
-  const preset = tipo === "organico" ? PRESETS.find((p) => p.id === presetId) : tipo === "email" ? PRESETS.find((p) => p.id === "email") : tipo === "qr" ? PRESETS.find((p) => p.id === "qr") : undefined;
+  const preset = tipo === "organico" || tipo === "perfil" ? PRESETS.find((p) => p.id === presetId) : tipo === "email" ? PRESETS.find((p) => p.id === "email") : tipo === "qr" ? PRESETS.find((p) => p.id === "qr") : undefined;
   const needsTexto = !!preset && /\{(tema|lugar|barrio)\}/.test(preset.campaign);
   const slug = slugify(texto);
 
@@ -121,6 +121,7 @@ export default function LinkTool({ landings, rows }: { landings: L[]; rows: UtmL
   const listo = !!key && shown === key;
 
   const elegirTipo = (t: Tipo) => { setTipo(t); setRed(null); setPresetId(null); setTexto(""); setCreador(""); setVariante("anuncio-a"); };
+  const elegirPerfil = (id: string) => { elegirTipo("perfil"); setPresetId(id); };
   const reiniciar = () => { setRaw(""); setTipo(null); setRed(null); setPresetId(null); setTexto(""); setCreador(""); setVariante("anuncio-a"); setOwner(""); setFrom(""); setTo(""); setNotes(""); };
 
   const copiarYGuardar = async () => {
@@ -178,10 +179,18 @@ export default function LinkTool({ landings, rows }: { landings: L[]; rows: UtmL
                 </button>
               ))}
             </div>
+            <p className="lt-q" style={{ marginTop: 16 }}>Perfil de redes (el link fijo de cada perfil)</p>
+            <div className="lt-tipos">
+              {PERFILES.map((p) => (
+                <button key={p.preset} type="button" className={`lt-tipo ${tipo === "perfil" && presetId === p.preset ? "on" : ""}`} onClick={() => elegirPerfil(p.preset)}>
+                  <b>Perfil de {SOURCE_NAME[p.red]}</b><span>Bio o datos del perfil</span>
+                </button>
+              ))}
+            </div>
           </div>
         )}
 
-        {parsed && tipo && (
+        {parsed && tipo && tipo !== "perfil" && (
           <div className="card lt-s">
             <div className="lt-step" style={{ marginTop: 0 }}><span className="n">3</span>{tipo === "meta" ? "Listo, Meta completa el resto" : "Un par de detalles"}</div>
 
