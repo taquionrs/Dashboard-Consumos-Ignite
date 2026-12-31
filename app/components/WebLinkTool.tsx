@@ -3,19 +3,20 @@ import "../web/links/links.css";
 import { Fragment, useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import type { UtmLink, UtmStatus } from "@/lib/web/types";
-import { LANDING_NETWORKS, META_CAMPAIGN, PERFILES, PRESETS, SOURCE_NAME, STATUS_UTM, aamm, buildLinkFromUrl, buildMetaLink, parseUrl, reviewOf, slugify } from "@/lib/web/utm";
+import { LANDING_NETWORKS, META_CAMPAIGN, PERFILES, PRESETS, SOURCE_NAME, STATUS_UTM, TIKTOK_CAMPAIGN, aamm, buildLinkFromUrl, buildMetaLink, buildTikTokLink, parseUrl, reviewOf, slugify } from "@/lib/web/utm";
 import { actualizarLink, cargarPermanentes, eliminarLink, eliminarLinks, guardarLink } from "@/app/web/links/actions";
 
 type L = { slug: string; name: string; url: string; urlsAnteriores?: string[] };
 const STATUSES: UtmStatus[] = ["pending", "active", "paused", "ended"];
 const fmtDate = (d?: string | null) => (d ? new Date(d.length === 10 ? `${d}T12:00:00` : d).toLocaleDateString("es-AR", { day: "2-digit", month: "2-digit", year: "2-digit" }) : "—");
 
-type Tipo = "perfil" | "organico" | "meta" | "tiktok_ads" | "google_ads" | "influencer" | "email" | "qr";
+type Tipo = "perfil" | "organico" | "meta" | "tiktok_ads" | "google_ads" | "youtube_ads" | "influencer" | "email" | "qr";
 const TIPOS: { id: Tipo; label: string; help: string }[] = [
   { id: "organico", label: "Orgánico", help: "Bio, historias, reels, descripciones" },
   { id: "meta", label: "Anuncio de Meta", help: "Instagram y Facebook Ads" },
   { id: "tiktok_ads", label: "Anuncio de TikTok Ads", help: "Campañas pagas en TikTok" },
   { id: "google_ads", label: "Anuncio de Google Ads", help: "Búsqueda y display" },
+  { id: "youtube_ads", label: "Anuncio de YouTube", help: "Video pago, se carga en Google Ads" },
   { id: "influencer", label: "Influencer “UGC”", help: "Contenido de creadores" },
   { id: "email", label: "Email o newsletter", help: "Envíos por correo" },
   { id: "qr", label: "Código QR", help: "Cartelería y piezas impresas" },
@@ -89,10 +90,11 @@ export default function LinkTool({ landings, rows }: { landings: L[]; rows: UtmL
   const res: Res | null = useMemo(() => {
     if (!parsed || !tipo) return null;
     if (tipo === "meta") return { source: "meta", medium: "paid_social", campaign: META_CAMPAIGN, content: "", placement: "Anuncio de Meta", meta: true };
-    if (tipo === "tiktok_ads" || tipo === "google_ads") {
+    if (tipo === "tiktok_ads") return { source: "tiktok", medium: "paid_social", campaign: TIKTOK_CAMPAIGN, content: "", placement: "Anuncio de TikTok Ads", meta: true };
+    if (tipo === "google_ads" || tipo === "youtube_ads") {
       if (!slug) return null;
-      const g = tipo === "google_ads";
-      return { source: g ? "google" : "tiktok", medium: g ? "cpc" : "paid_social", campaign: `${slug}-${aamm()}`, content: variante, placement: g ? "Anuncio de Google Ads" : "Anuncio de TikTok Ads", meta: false };
+      const yt = tipo === "youtube_ads";
+      return { source: yt ? "youtube" : "google", medium: yt ? "paid_video" : "cpc", campaign: `${slug}-${aamm()}`, content: variante, placement: yt ? "Anuncio de YouTube" : "Anuncio de Google Ads", meta: false };
     }
     if (tipo === "influencer") {
       const c = slugify(creador);
@@ -105,7 +107,7 @@ export default function LinkTool({ landings, rows }: { landings: L[]; rows: UtmL
     return { source: preset.source, medium: preset.medium, campaign, content: preset.content, placement: preset.label, meta: false };
   }, [parsed, tipo, red, preset, needsTexto, slug, creador, variante]);
 
-  const link = parsed && res ? (res.meta ? buildMetaLink(parsed.toString()) : buildLinkFromUrl(parsed.toString(), res)) : "";
+  const link = parsed && res ? (res.meta ? (res.source === "tiktok" ? buildTikTokLink : buildMetaLink)(parsed.toString()) : buildLinkFromUrl(parsed.toString(), res)) : "";
   const problems = res ? reviewOf(res.campaign, res.content) : [];
   const key = res ? link : "";
 
@@ -192,7 +194,7 @@ export default function LinkTool({ landings, rows }: { landings: L[]; rows: UtmL
 
         {parsed && tipo && tipo !== "perfil" && (
           <div className="card lt-s">
-            <div className="lt-step" style={{ marginTop: 0 }}><span className="n">3</span>{tipo === "meta" ? "Listo, Meta completa el resto" : "Un par de detalles"}</div>
+            <div className="lt-step" style={{ marginTop: 0 }}><span className="n">3</span>{tipo === "meta" ? "Listo, Meta completa el resto" : tipo === "tiktok_ads" ? "Listo, TikTok completa el resto" : "Un par de detalles"}</div>
 
             {(tipo === "organico" || tipo === "influencer") && (
               <div className="lt-sub">
@@ -232,7 +234,7 @@ export default function LinkTool({ landings, rows }: { landings: L[]; rows: UtmL
               </div>
             )}
 
-            {(tipo === "tiktok_ads" || tipo === "google_ads") && (
+            {(tipo === "google_ads" || tipo === "youtube_ads") && (
               <div className="lt-sub" style={{ display: "grid", gap: 12 }}>
                 <label className="field">Nombre de la campaña
                   <input type="text" value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Ej.: sumate verano" />
@@ -248,6 +250,7 @@ export default function LinkTool({ landings, rows }: { landings: L[]; rows: UtmL
             )}
 
             {tipo === "meta" && <p className="muted small" style={{ margin: 0 }}>Meta completa solo el nombre de la campaña y del anuncio. No hace falta una pregunta más.</p>}
+            {tipo === "tiktok_ads" && <p className="muted small" style={{ margin: 0 }}>TikTok completa solo el nombre de la campaña y del anuncio. Con un link alcanza para todos los anuncios.</p>}
             {tipo === "email" && <p className="muted small" style={{ margin: 0 }}>Se arma como el newsletter de este mes.</p>}
             {tipo === "qr" && (
               <label className="field lt-sub">¿Dónde se va a ver?
@@ -276,7 +279,7 @@ export default function LinkTool({ landings, rows }: { landings: L[]; rows: UtmL
                 {res.meta ? (
                   <>
                     <p className="lt-url" style={{ marginBottom: 8 }}>{link}</p>
-                    <p className="muted small" style={{ margin: 0 }}>Pegá el link completo en el anuncio, en “URL del sitio web”. Meta reemplaza solo <code>{"{{campaign.name}}"}</code> y <code>{"{{ad.name}}"}</code> por los nombres de la campaña y del anuncio. No hace falta completar “Parámetros de URL”.</p>
+                    <p className="muted small" style={{ margin: 0 }}>Pegá el link completo como dirección de destino del anuncio. {res.source === "tiktok" ? "TikTok" : "Meta"} reemplaza solo <code>{res.source === "tiktok" ? TIKTOK_CAMPAIGN : "{{campaign.name}}"}</code> y <code>{res.source === "tiktok" ? "__CID_NAME__" : "{{ad.name}}"}</code> por los nombres de la campaña y del anuncio. No hace falta completar parámetros aparte.</p>
                   </>
                 ) : <ColoredLink link={link} />}
                 {problems.length > 0 ? <div className="err" style={{ margin: "8px 0 0" }}>{problems.map((p) => <div key={p}>{p}</div>)}</div> : <p className="lt-ok" style={{ margin: "4px 0 0" }}>Cumple las reglas del Plan de UTMs. Se guarda en el historial al copiarlo.</p>}

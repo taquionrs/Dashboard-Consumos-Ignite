@@ -1,6 +1,6 @@
 // Convención de UTMs (ver el Plan de UTMs en docs/reference/plan-de-utms.pdf).
 export const SOURCES = ["instagram", "tiktok", "youtube", "facebook", "spotify", "linkedin", "whatsapp", "email", "qr", "meta", "google"] as const;
-export const MEDIUMS = ["social", "paid_social", "cpc", "influencer", "email", "qr", "referral"] as const;
+export const MEDIUMS = ["social", "paid_social", "paid_video", "cpc", "influencer", "email", "qr", "referral"] as const;
 export const CONTENTS = ["bio", "story", "reel", "post", "descripcion", "comentario-fijado", "grupo", "afiche", "boton-principal", "anuncio-a", "anuncio-b", "ugc"] as const;
 
 export type Preset = {
@@ -48,6 +48,10 @@ export const PERFILES = [
 export const META_CAMPAIGN = "{{campaign.name}}";
 export const META_PARAMS = "utm_source=meta&utm_medium=paid_social&utm_campaign={{campaign.name}}&utm_content={{ad.name}}";
 
+/** Lo mismo en TikTok: reemplaza solo el nombre de la campaña y del anuncio. */
+export const TIKTOK_CAMPAIGN = "__CAMPAIGN_NAME__";
+export const TIKTOK_PARAMS = "utm_source=tiktok&utm_medium=paid_social&utm_campaign=__CAMPAIGN_NAME__&utm_content=__CID_NAME__";
+
 /** Año y mes actuales, en el formato de la convención (diciembre de 2026 = 2612). */
 export const aamm = (d = new Date()) => `${String(d.getFullYear()).slice(2)}${String(d.getMonth() + 1).padStart(2, "0")}`;
 
@@ -58,7 +62,7 @@ export const slugify = (s: string) =>
 /** Revisa un valor libre (campaña o contenido) y devuelve los problemas, en lenguaje simple. */
 export function problemsOf(value: string, field: string): string[] {
   const out: string[] = [];
-  if (value === META_CAMPAIGN) return []; // lo completa Meta en cada anuncio
+  if (value === META_CAMPAIGN || value === TIKTOK_CAMPAIGN) return []; // lo completa la plataforma en cada anuncio
   if (!value) return [`Falta ${field}.`];
   if (value !== value.toLowerCase()) out.push(`${field}: usá solo minúsculas.`);
   if (/\s/.test(value)) out.push(`${field}: no puede tener espacios (usá guiones).`);
@@ -102,13 +106,15 @@ export function buildLinkFromUrl(url: string, p: { source: string; medium: strin
   return u.toString();
 }
 
-/** Link para un anuncio de Meta: lleva los parámetros tal cual, para que Meta complete los nombres. */
-export function buildMetaLink(url: string) {
+/** Los parámetros van tal cual (sin codificar), para que la plataforma complete los nombres. */
+function buildAutoLink(url: string, params: string) {
   const u = new URL(url);
   ["utm_source", "utm_medium", "utm_campaign", "utm_content"].forEach((k) => u.searchParams.delete(k));
   const base = u.toString();
-  return `${base}${base.includes("?") ? "&" : "?"}${META_PARAMS}`;
+  return `${base}${base.includes("?") ? "&" : "?"}${params}`;
 }
+export const buildMetaLink = (url: string) => buildAutoLink(url, META_PARAMS);
+export const buildTikTokLink = (url: string) => buildAutoLink(url, TIKTOK_PARAMS);
 
 /** A qué landing pertenece una dirección (por su origen). Si no es de ninguna, se usa el dominio. */
 export function landingOf(url: string, landings: { slug: string; url: string; urlsAnteriores?: string[] }[]) {

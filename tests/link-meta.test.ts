@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { buildLinkFromUrl, buildMetaLink, META_PARAMS, PERFILES, PRESETS } from "../lib/web/utm";
+import { buildLinkFromUrl, buildMetaLink, buildTikTokLink, reviewOf, TIKTOK_CAMPAIGN, META_PARAMS, PERFILES, PRESETS } from "../lib/web/utm";
 
 test("el link de Meta lleva el destino y las UTMs con los nombres que completa Meta", () => {
   const l = buildMetaLink("https://landing-la-escapada.netlify.app");
@@ -30,4 +30,9 @@ test("cada red tiene su link de perfil, permanente y distinto", () => {
     return buildLinkFromUrl("https://sitio.com.ar", p);
   });
   assert.equal(new Set(links).size, 7);
+});
+
+test("el link de TikTok lleva los nombres que completa TikTok y pasa la revisión", () => {
+  assert.equal(buildTikTokLink("https://sitio.com.ar"), "https://sitio.com.ar/?utm_source=tiktok&utm_medium=paid_social&utm_campaign=__CAMPAIGN_NAME__&utm_content=__CID_NAME__");
+  assert.deepEqual(reviewOf(TIKTOK_CAMPAIGN, ""), []);
 });
