@@ -19,15 +19,29 @@ export const PRESETS: Preset[] = [
   { id: "ig-reel", label: "Reel de Instagram", source: "instagram", medium: "social", content: "reel", campaign: "reel-{tema}-{aamm}" },
   { id: "tt-bio", label: "Bio de TikTok", source: "tiktok", medium: "social", content: "bio", campaign: "bio-permanente", permanent: true },
   { id: "tt-video", label: "Video de TikTok (comentario fijado)", source: "tiktok", medium: "social", content: "comentario-fijado", campaign: "video-{tema}-{aamm}" },
+  { id: "yt-perfil", label: "Perfil de YouTube", source: "youtube", medium: "social", content: "bio", campaign: "perfil-permanente", permanent: true },
   { id: "yt-desc", label: "Descripción de los videos de YouTube", source: "youtube", medium: "social", content: "descripcion", campaign: "descripcion-permanente", permanent: true },
   { id: "yt-com", label: "Comentario fijado de un video de YouTube", source: "youtube", medium: "social", content: "comentario-fijado", campaign: "video-{tema}-{aamm}" },
   { id: "fb-pagina", label: "Página de Facebook", source: "facebook", medium: "social", content: "bio", campaign: "pagina-permanente", permanent: true },
+  { id: "sp-perfil", label: "Perfil de Spotify", source: "spotify", medium: "social", content: "bio", campaign: "perfil-permanente", permanent: true },
   { id: "sp-desc", label: "Descripción de los episodios de Spotify", source: "spotify", medium: "social", content: "descripcion", campaign: "descripcion-permanente", permanent: true },
   { id: "li-post", label: "Publicación en LinkedIn", source: "linkedin", medium: "social", content: "post", campaign: "post-{tema}-{aamm}" },
   { id: "li-perfil", label: "Perfil de la página de LinkedIn", source: "linkedin", medium: "social", content: "bio", campaign: "perfil-permanente", permanent: true },
+  { id: "wa-perfil", label: "Perfil de WhatsApp", source: "whatsapp", medium: "social", content: "bio", campaign: "perfil-permanente", permanent: true },
   { id: "wa-grupo", label: "Difusión a grupos de WhatsApp", source: "whatsapp", medium: "social", content: "grupo", campaign: "difusion-{tema}-{aamm}" },
   { id: "qr", label: "Código QR en cartelería o piezas impresas", source: "qr", medium: "qr", content: "afiche", campaign: "carteleria-{lugar}-{aamm}" },
   { id: "email", label: "Email o newsletter", source: "email", medium: "email", content: "boton-principal", campaign: "newsletter-{aamm}" },
+];
+
+/** El link fijo del perfil de cada red (uno por red). */
+export const PERFILES = [
+  { red: "instagram", preset: "ig-bio" },
+  { red: "tiktok", preset: "tt-bio" },
+  { red: "youtube", preset: "yt-perfil" },
+  { red: "facebook", preset: "fb-pagina" },
+  { red: "linkedin", preset: "li-perfil" },
+  { red: "spotify", preset: "sp-perfil" },
+  { red: "whatsapp", preset: "wa-perfil" },
 ];
 
 /** Lo que Meta reemplaza solo en cada anuncio. */
